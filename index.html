@@ -388,7 +388,8 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <button type="button" class="titleOpt" data-title-opt="length:tonpuu" onclick="titleSelect('length','tonpuu')">東風戦</button>
     <button type="button" class="titleOpt" data-title-opt="length:hanchan" onclick="titleSelect('length','hanchan')">半荘戦</button>
    </div></div>
-  <button type="button" class="act titleStart" onclick="startFromTitle()">対局開始</button>
+  <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()" disabled>対局開始（Miai読み込み中…）</button>
+  <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
    <button type="button" class="act sub" id="btnTitleReplay" onclick="openReplay()">牌譜を振り返る</button>
    <button type="button" class="act sub" onclick="closeTitle()">閉じる（対局に戻る）</button>
@@ -1020,6 +1021,7 @@ function applyTitleSelection(){
 }
 function openTitle(){
   applyTitleSelection();
+  if(typeof updateTitleMiaiGate==="function")updateTitleMiaiGate();
   var el=document.getElementById("titleScreen");
   if(el)el.classList.add("show");
   if(G&&!G.over&&!REPLAY){GAME_GEN++;TITLE_PAUSED=true;} /* CPUタイマーを止めて一時停止 */
@@ -1039,6 +1041,7 @@ function closeTitle(){
   if(TITLE_PAUSED){TITLE_PAUSED=false;resumeAfterPause();}
 }
 function startFromTitle(){
+  if(typeof MIAI!=="undefined"&&MIAI.state==="loading")return;
   saveSettings();hideTitle();TITLE_PAUSED=false;
   newGame(SETTINGS.length);
 }
@@ -1454,7 +1457,7 @@ document.addEventListener("keydown",function(e){
 });
 
 /* ===== Miaiアダプタ ===== */
-var MIAI={client:null,ready:false,failed:false,log:[],chain:Promise.resolve(),top:null,topTurn:-1,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
+var MIAI={client:null,ready:false,failed:false,state:"loading",log:[],chain:Promise.resolve(),top:null,topTurn:-1,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
 /* Miaiが使えないときの表示。推奨手自体は向聴・受け入れ計算で出ていることを明示する。
    単体ファイル表示（file:やプレビュー）では隣のmiaiフォルダ（約51MB）を読めないため、
    その場合は理由と、フォルダごとhttpで開けばMiai推奨になることを伝える */
@@ -1467,6 +1470,21 @@ function miaiFallbackText(kind){
   if(kind==="init")
     return "Miai初期化に失敗しました。推奨手は向聴・受け入れ計算で表示中です";
   return "Miai推論エラー。推奨手は向聴・受け入れ計算で表示中です";
+}
+function updateTitleMiaiGate(){
+  var btn=document.getElementById("btnTitleStart");
+  var st=document.getElementById("titleMiaiStatus");
+  if(!btn)return;
+  if(MIAI.state==="ready"){
+    btn.disabled=false;btn.textContent="対局開始";
+    if(st)st.textContent="Miai読み込み完了。推奨手はMiaiで表示されます";
+  }else if(MIAI.state==="failed"){
+    btn.disabled=false;btn.textContent="対局開始";
+    if(st)st.textContent="Miai読み込みに失敗しました。推奨手は向聴・受け入れ計算で表示されます";
+  }else{
+    btn.disabled=true;btn.textContent="対局開始（Miai読み込み中…）";
+    if(st&&!st.dataset.progress)st.textContent="Miai読み込み中…（約51MB）";
+  }
 }
 function setMiaiStatus(text,title){
   var el=document.getElementById("miaiStatus");
@@ -1490,10 +1508,10 @@ function mjaiPush(ev){
       MIAI.top=r.top_k;MIAI.topTurn=MIAI.log.length;
       if(typeof render==="function")render();
     }
-  }).catch(function(e){MIAI.failed=true;MIAI.ready=false;setMiaiStatus(miaiFallbackText("infer"));});
+  }).catch(function(e){MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("infer"));updateTitleMiaiGate();});
 }
 window.__miaiReady=function(client){
-  MIAI.client=client;
+  MIAI.client=client;MIAI.state="loading";updateTitleMiaiGate();
   MIAI.chain=(async function(){
     var idx=0;
     while(idx<MIAI.log.length){
@@ -1507,13 +1525,13 @@ window.__miaiReady=function(client){
         MIAI.top=r.top_k;MIAI.topTurn=MIAI.log.length;
       }
     }
-    MIAI.ready=true;
+    MIAI.ready=true;MIAI.state="ready";updateTitleMiaiGate();
     var el=document.getElementById("miaiStatus");
     if(el)el.textContent="Miai推奨（"+client.backend+"）";
     if(typeof render==="function")render();
-  })().catch(function(e){MIAI.failed=true;MIAI.ready=false;setMiaiStatus(miaiFallbackText("init"));});
+  })().catch(function(e){MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("init"));updateTitleMiaiGate();});
 };
-window.__miaiFailed=function(msg){MIAI.failed=true;setMiaiStatus(miaiFallbackText("load"),msg);};
+window.__miaiFailed=function(msg){MIAI.failed=true;MIAI.state="failed";setMiaiStatus(miaiFallbackText("load"),msg);updateTitleMiaiGate();};
 function miaiProbFor(tile){
   if(!MIAI.top)return null;
   var name=mjaiTile(tile);
@@ -4516,14 +4534,30 @@ try{
   const {Riichi4P}=await import("./miai/index.js");
   const base=new URL("./miai/",location.href);
   let modelBytesCache=null;
+  const decodeB64=(t)=>{
+    const bin=atob(t.trim());const out=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+    return out;
+  };
   const loadModelBytes=async()=>{
     if(modelBytesCache)return modelBytesCache;
     const parts=Array.from({length:15},(_,i)=>"model.part"+String(i).padStart(2,"0")+".b64.txt");
-    const bufs=[];
-    for(const p of parts){
-      const t=await (await fetch(new URL(p,base))).text();
-      bufs.push(Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0)));
-    }
+    let done=0;
+    const showProgress=()=>{
+      const pct=Math.round(done/parts.length*100);
+      const msg="Miai読み込み中… "+pct+"%（"+done+"/"+parts.length+"）";
+      const el=document.getElementById("miaiStatus");if(el)el.textContent=msg;
+      const ts=document.getElementById("titleMiaiStatus");
+      if(ts){ts.textContent=msg;ts.dataset.progress="1";}
+    };
+    showProgress();
+    const bufs=await Promise.all(parts.map(async(p)=>{
+      const resp=await fetch(new URL(p,base));
+      if(!resp.ok)throw new Error("model part fetch failed: "+p+" HTTP "+resp.status);
+      const buf=decodeB64(await resp.text());
+      done++;showProgress();
+      return buf;
+    }));
     const total=bufs.reduce((a,b)=>a+b.length,0);
     const out=new Uint8Array(total);let off=0;
     for(const b of bufs){out.set(b,off);off+=b.length;}
