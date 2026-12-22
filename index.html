@@ -332,6 +332,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
           <button class="mini danger" type="button" onclick="clearLlmSettings()">キーと設定を削除</button>
         </div>
         <div id="llmStatus" role="status"></div>
+        <p class="note">GeminiのAPIキーは<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>で無料で発行できます（「APIキーを作成」→コピーして上のAPIキー欄に貼り付け）。キーは自分のブラウザにだけ保存され、他の人には共有されません。</p>
         <p class="note">APIキーはこのファイルには埋め込まれていません。入力したキーはこのブラウザのlocalStorageにのみ保存され、質問時に局面JSON（手牌・河・副露・向聴・受け入れ・Miai確率）と一緒に、選んだAPIへブラウザから直接送信されます。共有PCでは保存しないでください。キー未入力・接続失敗時は従来のルールベース回答になります。</p>
       </div>
     </details>
