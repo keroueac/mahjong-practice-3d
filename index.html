@@ -1167,7 +1167,7 @@ function openReplay(paifu){
     G.paifu=savedPaifu;
   }
   REPLAY={paifu:paifu,round:0,index:0,savedG:savedG,savedPaifu:savedPaifu};
-  MIAI.top=null;MIAI.callTop=null;
+  MIAI.gen++;miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
   replayShow();
 }
 function replayShow(){
@@ -1367,7 +1367,7 @@ function saveMatchRecord(standings){
 /* 表示中の推奨牌（renderPanels / renderMobileHand と同じ判定） */
 function computeRecommendedTile(){
   if(!G||G.phase!=="playerTurn"||!G.lastCandidates||!G.lastCandidates.length)return null;
-  if(MIAI.ready&&MIAI.top){
+  if(miaiTopFresh()){
     return G.lastCandidates.slice().sort(function(a,b){
       return (miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0);
     })[0].tile;
@@ -1425,7 +1425,8 @@ function undoMove(){
   }
   /* Miaiはイベント列を巻き戻して再同期する（できなければ向聴推奨に切替） */
   MIAI.log.length=snap.miaiLogLength;
-  MIAI.top=null;MIAI.topTurn=-1;MIAI.callTop=null;MIAI.callTopLogLength=-1;
+  MIAI.gen++; /* 進行中の推論結果を無効化 */
+  miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
   if(MIAI.client&&window.__miaiRecreate){
     MIAI.ready=false;
     var el=document.getElementById("miaiStatus");
@@ -1460,7 +1461,25 @@ document.addEventListener("keydown",function(e){
 });
 
 /* ===== Miaiアダプタ ===== */
-var MIAI={client:null,ready:false,failed:false,state:"loading",log:[],chain:Promise.resolve(),top:null,topTurn:-1,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
+var MIAI={client:null,ready:false,failed:false,state:"loading",log:[],chain:Promise.resolve(),top:null,topTurn:-1,topLogLength:-1,decisionLogLength:-1,gen:0,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
+/* 自分の打牌判断が発生するイベント。これが来たら古い推奨は即座に無効化し、
+   このイベントに対する推論結果だけを現在の推奨として表示する（古い分布の使い回し防止） */
+function isOwnDecisionEvent(ev){
+  return ev&&ev.actor===0&&["tsumo","pon","chi","daiminkan","ankan","kakan"].indexOf(ev.type)>=0;
+}
+function miaiTopFresh(){
+  return typeof MIAI!=="undefined"&&!!MIAI&&MIAI.ready&&!!MIAI.top&&
+    MIAI.decisionLogLength>0&&MIAI.topLogLength===MIAI.decisionLogLength;
+}
+function miaiClearTop(){
+  MIAI.top=null;MIAI.topTurn=-1;MIAI.topLogLength=-1;MIAI.decisionLogLength=-1;
+}
+function miaiRecNote(all){
+  if(miaiTopFresh())return "Miaiの候補確率順です。向聴・受け入れは参考値。";
+  if(MIAI.client&&!MIAI.failed)
+    return "Miai推論中です。向聴・受け入れ計算による推奨を表示中。"+specialDiscountNote(all);
+  return "向聴・受け入れ計算による推奨です（Miai未接続）。"+specialDiscountNote(all);
+}
 /* Miaiが使えないときの表示。推奨手自体は向聴・受け入れ計算で出ていることを明示する。
    単体ファイル表示（file:やプレビュー）では隣のmiaiフォルダ（約51MB）を読めないため、
    その場合は理由と、フォルダごとhttpで開けばMiai推奨になることを伝える */
@@ -1499,51 +1518,83 @@ function mjaiTile(t){if(t<27)return tileName(t);return ["E","S","W","N","P","F",
 function mjaiPush(ev){
   MIAI.log.push(ev);
   var logLength=MIAI.log.length;
+  var gen=MIAI.gen;
+  if(isOwnDecisionEvent(ev)){
+    /* 新しい判断局面: 前巡の推奨を即座に消し、このイベントの推論結果だけを待つ */
+    MIAI.top=null;MIAI.topTurn=-1;MIAI.topLogLength=-1;
+    MIAI.decisionLogLength=logLength;
+  }
   if(!MIAI.ready||!MIAI.client)return;
   MIAI.chain=MIAI.chain.then(function(){return MIAI.client.feed(ev);}).then(function(r){
+    if(gen!==MIAI.gen)return; /* 戻す/新規対局で無効化された古い推論結果は捨てる */
     /* 他家の打牌に対する鳴き判断（ポン/チー/カン/見送り）の候補確率を保持 */
     if(ev.type==="dahai"&&ev.actor!==0&&r&&r.top_k&&r.top_k.length){
       MIAI.callTop=r.top_k;MIAI.callTopDiscarder=ev.actor;
       MIAI.callTopTile=ev.pai;MIAI.callTopLogLength=logLength;
       if(typeof G!=="undefined"&&G&&G.phase==="callDecision"&&typeof render==="function")render();
     }
-    if(ev.actor===0&&["tsumo","pon","chi","daiminkan","ankan","kakan"].indexOf(ev.type)>=0&&r&&r.top_k&&r.top_k.length){
-      MIAI.top=r.top_k;MIAI.topTurn=MIAI.log.length;
+    if(isOwnDecisionEvent(ev)&&r&&r.top_k&&r.top_k.length){
+      MIAI.top=r.top_k;MIAI.topTurn=logLength;MIAI.topLogLength=logLength;
       if(typeof render==="function")render();
     }
-  }).catch(function(e){MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("infer"));updateTitleMiaiGate();});
+  }).catch(function(e){
+    if(gen!==MIAI.gen)return;
+    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("infer"));updateTitleMiaiGate();
+  });
 }
 window.__miaiReady=function(client){
   MIAI.client=client;MIAI.state="loading";updateTitleMiaiGate();
+  var gen=MIAI.gen;
   MIAI.chain=(async function(){
     var idx=0;
     while(idx<MIAI.log.length){
       var ev=MIAI.log[idx++];
       var r=await client.feed(ev);
+      if(gen!==MIAI.gen)return; /* 再生中に戻す/新規対局が入ったらこの再生は破棄 */
       if(ev.type==="dahai"&&ev.actor!==0&&r&&r.top_k&&r.top_k.length){
         MIAI.callTop=r.top_k;MIAI.callTopDiscarder=ev.actor;
         MIAI.callTopTile=ev.pai;MIAI.callTopLogLength=idx;
       }
-      if(ev.actor===0&&["tsumo","pon","chi","daiminkan","ankan","kakan"].indexOf(ev.type)>=0&&r&&r.top_k&&r.top_k.length){
-        MIAI.top=r.top_k;MIAI.topTurn=MIAI.log.length;
+      if(isOwnDecisionEvent(ev)){
+        MIAI.decisionLogLength=idx;
+        if(r&&r.top_k&&r.top_k.length){
+          MIAI.top=r.top_k;MIAI.topTurn=idx;MIAI.topLogLength=idx;
+        }else{
+          MIAI.top=null;MIAI.topTurn=-1;MIAI.topLogLength=-1;
+        }
       }
     }
+    if(gen!==MIAI.gen)return;
     MIAI.ready=true;MIAI.state="ready";updateTitleMiaiGate();
     var el=document.getElementById("miaiStatus");
     if(el)el.textContent="Miai推奨（"+client.backend+"）";
     if(typeof render==="function")render();
-  })().catch(function(e){MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("init"));updateTitleMiaiGate();});
+  })().catch(function(e){
+    if(gen!==MIAI.gen)return;
+    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("init"));updateTitleMiaiGate();
+  });
 };
 window.__miaiFailed=function(msg){MIAI.failed=true;MIAI.state="failed";setMiaiStatus(miaiFallbackText("load"),msg);updateTitleMiaiGate();};
 function miaiProbFor(tile){
-  if(!MIAI.top)return null;
+  if(!miaiTopFresh())return null;
   var name=mjaiTile(tile);
+  var sum=null;
   for(var i=0;i<MIAI.top.length;i++){
     var c=MIAI.top[i];
-    if(c.mjai&&c.mjai.pai===name)return c.prob;
-    if(c.label&&c.label.indexOf("dahai "+name)>=0)return c.prob;
+    var type=(c.mjai&&c.mjai.type)||"";
+    var pai=(c.mjai&&c.mjai.pai)||null;
+    var label=c.label||"";
+    /* 打牌候補（通常打牌＋リーチ打牌）だけを合算する。
+       暗カン等の同名牌の確率を取り違えない */
+    var isDahai=(type==="dahai"||type==="reach_dahai")&&pai===name;
+    if(!type&&!pai){
+      var m=/^(?:reach_)?dahai ([^ ]+)/.exec(label);
+      isDahai=!!m&&m[1]===name;
+    }
+    if(isDahai&&typeof c.prob==="number"&&isFinite(c.prob))
+      sum=(sum===null?0:sum)+c.prob;
   }
-  return null;
+  return sum;
 }
 
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x;}return a;}
@@ -1564,7 +1615,16 @@ function newGame(mode){
     paifu:{date:Date.now(),mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,rounds:[]},
     lastDiscard:null,
     recordSavedId:null,roundStatsCounted:false};
-  MIAI.log=[];MIAI.top=null;MIAI.callTop=null;MIAI.callTopLogLength=-1;
+  MIAI.gen++;MIAI.log=[];miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
+  /* 東風/半荘が変わったらeastOnly設定の合うクライアントに作り直す */
+  if(MIAI.client&&window.__miaiRecreate&&
+     typeof window.__miaiClientEastOnly==="boolean"&&
+     window.__miaiClientEastOnly!==(m!=="hanchan")){
+    MIAI.ready=false;
+    var mel=document.getElementById("miaiStatus");
+    if(mel)mel.textContent="Miai再初期化中…（東風/半荘の切替）";
+    window.__miaiRecreate();
+  }
   mjaiPush({type:"start_game",names:["あなた","Miai B","Miai C","Miai A"]});
   startRound();
 }
@@ -2834,7 +2894,7 @@ function candText(cd){
   return "打"+tileName(cd.tile)+"（"+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚、有効牌 "+effText(cd.effective)+"）";
 }
 function miaiBestCandidate(cands){
-  if(!cands||!cands.length||typeof MIAI==="undefined"||!MIAI.ready||!MIAI.top)return null;
+  if(!cands||!cands.length||!miaiTopFresh())return null;
   var best=null,bp=-1;
   cands.forEach(function(cd){
     var p=miaiProbFor(cd.tile);
@@ -3082,7 +3142,7 @@ function buildSituationJson(){
     .sort(function(a,b){return b.miaiProb-a.miaiProb;});
   withProb.forEach(function(c,i){c.miaiRank=i+1;});
   var recommendation=null;
-  if(cands.length&&MIAI.ready&&MIAI.top&&withProb.length)
+  if(cands.length&&miaiTopFresh()&&withProb.length)
     recommendation={discard:withProb[0].discard,source:"Miai候補確率",
       miaiProbPercent:withProb[0].miaiProbPercent};
   else if(cands.length)
@@ -3386,7 +3446,7 @@ function render(){
   else if(!SHOW_RECOMMEND)rec.innerHTML='<p class="note">推奨手はオフです。「推奨手: オフ」ボタンでオンに戻せます。</p>';
   else if(G.lastCandidates&&G.lastCandidates.length){
     var all=G.lastCandidates.slice();
-    if(MIAI.ready&&MIAI.top){
+    if(miaiTopFresh()){
       all.forEach(function(cd){cd.miaiProb=miaiProbFor(cd.tile);});
       all.sort(function(a,b){return (b.miaiProb||0)-(a.miaiProb||0);});
     }
@@ -3401,7 +3461,7 @@ function render(){
         "有効牌 "+esc(effText(cd.effective))+"</div></div>";
     }).join("");
     rec.innerHTML='<div class="candcards">'+cards+"</div>"+
-      '<p class="note">'+(MIAI.ready&&MIAI.top?"Miaiの候補確率順です。向聴・受け入れは参考値。":"向聴・受け入れ計算による推奨です（Miai未接続）。"+specialDiscountNote(all))+'</p>';
+      '<p class="note">'+miaiRecNote(all)+'</p>';
   }
   // ボタン状態（できるアクションだけ表示する）
   var p0=G.players[0];
@@ -4060,7 +4120,7 @@ function render3D(){
   const doraSet=new Set(doraIndicators().map(doraFromIndicator));
   const recTile=(recVisible()&&(G.phase==="playerTurn"||REPLAY)&&G.lastCandidates&&G.lastCandidates.length)
     ?(REPLAY&&G.replayRecTile!==null&&G.replayRecTile!==undefined?G.replayRecTile
-      :(!REPLAY&&MIAI.ready&&MIAI.top
+      :(!REPLAY&&miaiTopFresh()
       ?G.lastCandidates.slice().sort((a,b)=>(miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0))[0].tile
       :G.lastCandidates[0].tile))
     :null;
@@ -4277,7 +4337,7 @@ function renderMobileHand(){
   const p=G.players[0];
   const recTile=(recVisible()&&(G.phase==="playerTurn"||REPLAY)&&G.lastCandidates&&G.lastCandidates.length)
     ?(REPLAY&&G.replayRecTile!==null&&G.replayRecTile!==undefined?G.replayRecTile
-      :(!REPLAY&&MIAI.ready&&MIAI.top
+      :(!REPLAY&&miaiTopFresh()
       ?G.lastCandidates.slice().sort((a,b)=>(miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0))[0].tile
       :G.lastCandidates[0].tile))
     :null;
@@ -4476,7 +4536,7 @@ function renderPanels(){
     rec.innerHTML='<p class="note">推奨手はオフです。推奨カーソルと候補カードを隠しています。「推奨手: オフ」ボタンでオンに戻すと、その手から表示されます。</p>';
   }else if(G&&G.lastCandidates&&G.lastCandidates.length){
     const all=G.lastCandidates.slice();
-    if(MIAI.ready&&MIAI.top){
+    if(miaiTopFresh()){
       all.forEach(cd=>{cd.miaiProb=miaiProbFor(cd.tile);});
       all.sort((a,b)=>(b.miaiProb||0)-(a.miaiProb||0));
     }
@@ -4488,7 +4548,7 @@ function renderPanels(){
       (k===0?' <span class="badge gold">推奨</span>':"")+
       '<div class="bar"><i style="width:'+Math.round(cd.ukeire/maxU*100)+'%"></i></div>'+
       "有効牌 "+esc(effText(cd.effective))+"</div></div>").join("")+"</div>"+
-      '<p class="note">'+(MIAI.ready&&MIAI.top?"Miaiの候補確率順です。向聴・受け入れは参考値。":"向聴・受け入れ計算による推奨です（Miai未接続）。"+specialDiscountNote(all))+"</p>";
+      '<p class="note">'+miaiRecNote(all)+"</p>";
   }
   if(!G||!G.players)return;
   const p0=G.players[0];
@@ -4607,13 +4667,17 @@ try{
     modelBytesCache=out;return out;
   };
   const modelBytes=await loadModelBytes();
-  const createClient=()=>Riichi4P.create({
+  const createClient=()=>{
+    const eastOnly=!(typeof G!=="undefined"&&G&&G.mode==="hanchan");
+    window.__miaiClientEastOnly=eastOnly;
+    return Riichi4P.create({
     modelBytes:modelBytes,
     wasmUrl:new URL("mikiri.mjs",base).href,
     wgslUrl:new URL("wgsl/mikiri_v1.wgsl",base).href,
-    seat:0,bot:"B",eastOnly:true,topK:10,backend:"auto",
+    seat:0,bot:"B",eastOnly:eastOnly,topK:10,backend:"auto",
     onDownloadProgress:(loaded,total)=>{const el=document.getElementById("miaiStatus");if(el&&total)el.textContent="Miai読み込み中… "+Math.round(loaded/total*100)+"%（読み込めるまでは向聴・受け入れ推奨を表示中）";}
-  });
+    });
+  };
   /* 1手戻したとき用: クライアントを作り直し、巻き戻したイベント列を再生して再同期する。
      連打されても最後の1回だけ実行する。 */
   let recreateTimer=null,recreateSeq=0;
