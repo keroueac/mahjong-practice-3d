@@ -2833,10 +2833,34 @@ function chatCallText(best){
 function candText(cd){
   return "打"+tileName(cd.tile)+"（"+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚、有効牌 "+effText(cd.effective)+"）";
 }
+function miaiBestCandidate(cands){
+  if(!cands||!cands.length||typeof MIAI==="undefined"||!MIAI.ready||!MIAI.top)return null;
+  var best=null,bp=-1;
+  cands.forEach(function(cd){
+    var p=miaiProbFor(cd.tile);
+    if(p!=null&&p>bp){bp=p;best=cd;}
+  });
+  return best?{cand:best,prob:bp}:null;
+}
+function miaiGuessText(cd){
+  var me=G.players[0];
+  var tiles=me.hand.concat(me.drawn!==null?[me.drawn]:[],meldTiles(me));
+  var counts=countsOf(tiles);
+  var pairs=counts.filter(function(n){return n>=2;}).length;
+  var dc=chatDoraCount();
+  var allSimple=tiles.every(function(t){return t<27&&t%9!==0&&t%9!==8;});
+  var bits=[];
+  if(pairs>=3)bits.push("対子"+pairs+"組");
+  if(dc.count>=2)bits.push("ドラ"+dc.count+"枚");
+  if(allSimple)bits.push("全て中張牌");
+  if(!bits.length)return "";
+  return "推測説明として、"+bits.join("・")+"なので、受け入れ枚数だけでは見えない七対子・タンヤオ・打点の可能性を重く見ているのかもしれません。";
+}
 function chatAnswer(q){
   if(!G||!G.players)return "対局が始まってから聞いてください。今の局面を前提に何でも相談できます。";
   var cands=G.lastCandidates;
   var best=(cands&&cands.length)?cands[0]:null;
+  var miaiBest=miaiBestCandidate(cands);
   var asked=parseTile(q);
   /* フリー相談: 推奨手の解説に限らず、局面全体の質問に答える */
   if(/点数|順位|トップ|ラス|何点|点差|オーラス/.test(q))return chatScoreText();
@@ -2893,24 +2917,40 @@ function chatAnswer(q){
     else if(widest.rankShanten>best.rankShanten)
       s+="ただし推奨は"+candText(best)+"で、向聴を戻して受け入れだけ広げる打牌は順位が下です。";
     else
-      s+="ただし推奨は"+candText(best)+"です。";
+      s+="ただし受け入れ計算の最上位は"+candText(best)+"です。";
+    if(miaiBest&&miaiBest.cand.tile!==widest.tile)
+      s+="画面の推奨はMiaiの打"+tileName(miaiBest.cand.tile)+"（"+(miaiBest.prob*100).toFixed(1)+"%）で、受け入れ最広とは一致していません。";
     return s;
   }
   if(asked!==null){
     var cd=null;
     cands.forEach(function(x){if(x.tile===asked)cd=x;});
     if(!cd)return tileName(asked)+"は今の手牌にないので、候補として計算していません。数字を捏造しないためです。候補は "+cands.slice(0,5).map(function(x){return "打"+tileName(x.tile);}).join(" / ")+" などです。";
+    if(miaiBest&&cd.tile===miaiBest.cand.tile){
+      var ms="うん、打"+tileName(cd.tile)+"をすすめています。Miai "+(miaiBest.prob*100).toFixed(1)+"%で画面の推奨です。"+candText(cd)+"です。";
+      if(best.tile!==cd.tile)
+        ms+="ただし受け入れだけなら"+candText(best)+"の方が広いので、受け入れ計算だけ見ると打"+tileName(cd.tile)+"は最上位ではありません。";
+      ms+="Miaiの内部理由は分かりません。"+miaiGuessText(cd);
+      return ms;
+    }
     if(cd.tile===best.tile)
-      return "打"+tileName(cd.tile)+"が推奨です。"+candText(cd)+"で、向聴・受け入れの両面で最良です。理由は数字からの推測説明です。";
+      return "打"+tileName(cd.tile)+"が受け入れ計算の最上位です。"+candText(cd)+"です。"+(miaiBest?"ただし画面の推奨はMiaiの打"+tileName(miaiBest.cand.tile)+"（"+(miaiBest.prob*100).toFixed(1)+"%）です。":"理由は数字からの推測説明です。");
     var reasons=[];
     if(cd.rankShanten>cd.shanten)
       reasons.push(formLabel(cd.form)+"で"+cd.shanten+"向聴でも受け入れが"+cd.ukeire+"枚と細く、3向聴以上の特殊形は順位付けで1向聴分割り引くため、受け入れ"+best.ukeire+"枚の推奨より下");
     else if(cd.shanten>best.shanten)reasons.push("向聴が"+cd.shanten+"で、推奨の"+best.shanten+"向聴より遅い");
     else if(cd.ukeire<best.ukeire)reasons.push("向聴は同じ"+cd.shanten+"でも受け入れが"+cd.ukeire+"枚で、推奨の"+best.ukeire+"枚より"+(best.ukeire-cd.ukeire)+"枚狭い");
     else reasons.push("向聴・受け入れは推奨と並びますが、同点の並び順で推奨が上");
-    return "打"+tileName(cd.tile)+"じゃない理由は、"+reasons.join("、")+"からです。比較すると推奨は"+candText(best)+"、打"+tileName(cd.tile)+"は"+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚（有効牌 "+effText(cd.effective)+"）です。これは向聴・受け入れ計算による推測説明で、Miaiの判断ではありません。";
+    return "打"+tileName(cd.tile)+"じゃない理由は、"+reasons.join("、")+"からです。比較すると受け入れ計算の最上位は"+candText(best)+"、打"+tileName(cd.tile)+"は"+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚（有効牌 "+effText(cd.effective)+"）です。"+(miaiBest?"画面の推奨はMiaiの打"+tileName(miaiBest.cand.tile)+"（"+(miaiBest.prob*100).toFixed(1)+"%）です。":"")+"これは向聴・受け入れ計算による推測説明で、Miaiの判断理由ではありません。";
   }
   if(/おすすめ|推奨|なんで|なぜ|どう/.test(q)){
+    if(miaiBest){
+      var ms="画面の推奨はMiaiの打"+tileName(miaiBest.cand.tile)+"（"+(miaiBest.prob*100).toFixed(1)+"%）です。"+candText(miaiBest.cand)+"です。";
+      if(best.tile!==miaiBest.cand.tile)
+        ms+="受け入れだけなら"+candText(best)+"が最上位で、Miai推奨とは一致していません。";
+      ms+="Miaiの内部理由は分かりません。"+miaiGuessText(miaiBest.cand);
+      return ms;
+    }
     var second=cands[1];
     var s="推奨は"+candText(best)+"です。";
     if(second)s+="次点は"+candText(second)+"。";
@@ -2937,7 +2977,7 @@ var LLM_SYSTEM_PROMPT=[
   "まず結論（押す／引く、鳴く／見送る、警戒すべき相手など）を一文で示し、そのあと局面JSONの事実（点数・順位・残り枚数・リーチ者・副露・河・ドラ・向聴など）を根拠に理由を述べてください。受け入れの話は、質問や判断に必要なときだけ触れてください。",
   "局面JSONに含まれる向聴・受け入れ枚数・有効牌・残り枚数・Miai確率は、すべてプログラムが計算した正しい値です。自分で向聴や受け入れを暗算・再計算しないでください。根拠を示すときはJSONの数字をそのまま引用してください。",
   "JSONにない数字を捏造しないでください。候補（candidates）にない打牌については、その打牌の向聴・受け入れは計算されていないと明言してください。点数計算がJSONにない場合は、正確な点数を断定せず見込みとして述べてください。",
-  "Miaiは候補ごとの確率だけを出します。Miaiがなぜその手を選んだかという内部の理由は分かりません。理由を述べる場合は必ず「推測説明」と明記し、Miaiの判断理由として断定しないでください。",
+  "局面JSONのrecommendationが画面表示の推奨です。ユーザーが「打Xをすすめてるよね？」と聞き、recommendation.discardがXなら、まず肯定してください。受け入れ最広の候補と違う場合は、その食い違いを説明してください。Miaiは候補ごとの確率だけを出します。Miaiがなぜその手を選んだかという内部の理由は分かりません。理由を述べる場合は必ず「推測説明」と明記し、Miaiの判断理由として断定しないでください。",
   "牌の表記はJSONと同じ表記（例: 7p、3s、東）を使ってください。他家の手牌はJSONに含まれていないので、伏せ牌や待ちを断定せず、河・副露からの読みとして述べてください。"
 ].join("\n");
 function loadLlmSettings(){
