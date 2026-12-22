@@ -2808,6 +2808,12 @@ function chatDoraCount(){
   });
   return {count:n,doras:doras};
 }
+/* その牌を1枚切った後に手元（副露含む）に残るドラ枚数。
+   ドラ表示が複数で同じ牌が重なる場合は、その分だけ減る。 */
+function doraRemainingAfterDiscard(tile){
+  var dc=chatDoraCount();
+  return dc.count-dc.doras.filter(function(d){return d===tile;}).length;
+}
 function chatValueText(best){
   var me=G.players[0],dc=chatDoraCount();
   var tiles=me.hand.concat(me.drawn!==null?[me.drawn]:[],meldTiles(me));
@@ -2911,7 +2917,8 @@ function miaiGuessText(cd){
   var allSimple=tiles.every(function(t){return t<27&&t%9!==0&&t%9!==8;});
   var bits=[];
   if(pairs>=3)bits.push("対子"+pairs+"組");
-  if(dc.count>=2)bits.push("ドラ"+dc.count+"枚");
+  var doraLeft=doraRemainingAfterDiscard(cd.tile);
+  if(doraLeft>=1)bits.push("切ってもドラ"+doraLeft+"枚残る");
   if(allSimple)bits.push("全て中張牌");
   if(!bits.length)return "";
   return "推測説明として、"+bits.join("・")+"なので、受け入れ枚数だけでは見えない七対子・タンヤオ・打点の可能性を重く見ているのかもしれません。";
@@ -2965,9 +2972,10 @@ function chatAnswer(q){
     return "今の手牌には端牌・字牌が"+bad.map(tileName).join(" ")+"とあるので、タンヤオは遠いです。まずは向聴を進める"+candText(best)+"が軸になります。";
   }
   if(/待ち|聴牌|テンパイ/.test(q)){
-    if(best.shanten===0)
-      return "推奨の打"+tileName(best.tile)+"で聴牌です。待ちは "+effText(best.effective)+"（合計"+best.ukeire+"枚）です。";
-    return "まだ"+best.shanten+"向聴です。推奨の"+candText(best)+"で進めるのが最速です。";
+    var rec=miaiBest?miaiBest.cand:best;
+    if(rec.shanten===0)
+      return "推奨の打"+tileName(rec.tile)+"で聴牌です。待ちは "+effText(rec.effective)+"（合計"+rec.ukeire+"枚）です。";
+    return "まだ"+rec.shanten+"向聴です。推奨の"+candText(rec)+"で進めるのが最速です。";
   }
   if(/受け入れ|うけいれ/.test(q)){
     var widest=cands.slice().sort(function(a,b){return b.ukeire-a.ukeire;})[0];
@@ -3038,7 +3046,10 @@ var LLM_SYSTEM_PROMPT=[
   "局面JSONに含まれる向聴・受け入れ枚数・有効牌・残り枚数・Miai確率は、すべてプログラムが計算した正しい値です。自分で向聴や受け入れを暗算・再計算しないでください。根拠を示すときはJSONの数字をそのまま引用してください。",
   "JSONにない数字を捏造しないでください。候補（candidates）にない打牌については、その打牌の向聴・受け入れは計算されていないと明言してください。点数計算がJSONにない場合は、正確な点数を断定せず見込みとして述べてください。",
   "局面JSONのrecommendationが画面表示の推奨です。ユーザーが「打Xをすすめてるよね？」と聞き、recommendation.discardがXなら、まず肯定してください。受け入れ最広の候補と違う場合は、その食い違いを説明してください。Miaiは候補ごとの確率だけを出します。Miaiがなぜその手を選んだかという内部の理由は分かりません。理由を述べる場合は必ず「推測説明」と明記し、Miaiの判断理由として断定しないでください。",
-  "牌の表記はJSONと同じ表記（例: 7p、3s、東）を使ってください。他家の手牌はJSONに含まれていないので、伏せ牌や待ちを断定せず、河・副露からの読みとして述べてください。"
+  "牌の表記はJSONと同じ表記（例: 7p、3s、東）を使ってください。他家の手牌はJSONに含まれていないので、伏せ牌や待ちを断定せず、河・副露からの読みとして述べてください。",
+  "結論は必ずrecommendation.discard（画面表示の推奨打牌）と一致させてください。推奨打牌を「間違い」「捨てるべきでない」と否定したり、推奨を肯定した直後に逆の結論で締めたりしないでください。別の打牌と比較する場合も、推奨は推奨として扱い、比較は補足に留めてください。回答を出す前に、結論とrecommendationが矛盾していないか確認してください。",
+  "ドラについて語るときは、candidatesのdoraRemainingAfterDiscard（その打牌の後に手元に残るドラ枚数）とrecommendation.doraRemainingAfterDiscardを根拠にしてください。ドラが複数枚ある手でそのうち1枚を切っても残りは手元に残ります。「ドラを切ると打点がなくなる」「ドラは残すべき」と一括りにせず、切った後の残り枚数で述べてください。残りが1枚以上ある推奨打牌を、ドラを理由に否定しないでください。",
+  "局面JSONの内部フィールド名（selfDoraCount、miaiProbPercent、doraRemainingAfterDiscard、recommendation、candidatesなど）を回答文にそのまま書かないでください。「ドラ2枚」「Miai候補確率100%」「切ってもドラ1枚残る」のように自然な日本語で述べてください。"
 ].join("\n");
 function loadLlmSettings(){
   try{
@@ -3136,6 +3147,8 @@ function buildSituationJson(){
       }),
       miaiProb:prob,
       miaiProbPercent:prob!=null?Math.round(prob*1000)/10:null,
+      discardIsDora:doraRemainingAfterDiscard(cd.tile)<chatDoraCount().count,
+      doraRemainingAfterDiscard:doraRemainingAfterDiscard(cd.tile),
       programRank:i+1};
   });
   var withProb=cands.filter(function(c){return c.miaiProb!=null;})
@@ -3144,13 +3157,21 @@ function buildSituationJson(){
   var recommendation=null;
   if(cands.length&&miaiTopFresh()&&withProb.length)
     recommendation={discard:withProb[0].discard,source:"Miai候補確率",
-      miaiProbPercent:withProb[0].miaiProbPercent};
+      miaiProbPercent:withProb[0].miaiProbPercent,
+      shanten:withProb[0].shanten,ukeire:withProb[0].ukeire,
+      effective:withProb[0].effective,
+      discardIsDora:withProb[0].discardIsDora,
+      doraRemainingAfterDiscard:withProb[0].doraRemainingAfterDiscard};
   else if(cands.length)
     recommendation={discard:cands[0].discard,source:"向聴・受け入れ計算",
-      miaiProbPercent:cands[0].miaiProbPercent};
+      miaiProbPercent:cands[0].miaiProbPercent,
+      shanten:cands[0].shanten,ukeire:cands[0].ukeire,
+      effective:cands[0].effective,
+      discardIsDora:cands[0].discardIsDora,
+      doraRemainingAfterDiscard:cands[0].doraRemainingAfterDiscard};
   var p=G.players[0];
   return {
-    computedNote:"shanten・ukeire・effective・remain・miaiProbはプログラム計算値。再計算せず、この値を正とすること。candidatesは推奨順（programRank）。基本的には向聴→受け入れ順だが、3向聴以上の国士・七対子のみが進む候補は受け入れが細いため順位付けで1向聴分割り引かれている（rankShantenがshantenより大きい候補）。miaiProbがnullの候補はMiai確率なし。",
+    computedNote:"shanten・ukeire・effective・remain・miaiProbはプログラム計算値。再計算せず、この値を正とすること。candidatesは推奨順（programRank）。基本的には向聴→受け入れ順だが、3向聴以上の国士・七対子のみが進む候補は受け入れが細いため順位付けで1向聴分割り引かれている（rankShantenがshantenより大きい候補）。miaiProbがnullの候補はMiai確率なし。doraRemainingAfterDiscardはその打牌の後に手元に残るドラ枚数（プログラム計算値）で、ドラの損得はこの残り枚数で判断すること。",
     game:{mode:G.mode==="hanchan"?"半荘戦":"東風戦",
       round:roundLabel(),honba:G.honba,kyotaku:G.sticks,
       dealer:G.players[G.dealer].name,
