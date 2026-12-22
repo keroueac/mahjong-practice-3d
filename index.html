@@ -4518,7 +4518,7 @@ try{
   let modelBytesCache=null;
   const loadModelBytes=async()=>{
     if(modelBytesCache)return modelBytesCache;
-    const parts=["model.part00.b64.txt", "model.part01.b64.txt", "model.part02.b64.txt", "model.part03.b64.txt", "model.part04.b64.txt", "model.part05.b64.txt"];
+    const parts=Array.from({length:15},(_,i)=>"model.part"+String(i).padStart(2,"0")+".b64.txt");
     const bufs=[];
     for(const p of parts){
       const t=await (await fetch(new URL(p,base))).text();
