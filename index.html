@@ -442,12 +442,13 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      <button type="button" class="titleOpt" data-title-opt="rules.points:25000-30000" onclick="titleSelect('rules.points','25000-30000')">25000／30000</button>
      <button type="button" class="titleOpt" data-title-opt="rules.points:30000-30000" onclick="titleSelect('rules.points','30000-30000')">30000／30000</button>
      <button type="button" class="titleOpt" data-title-opt="rules.points:25000-25000" onclick="titleSelect('rules.points','25000-25000')">25000／25000</button></div></div>
-    <div class="ruleItem"><div class="tgLabel">ウマ</div><div class="titleOpts three">
+    <div class="ruleItem"><div class="tgLabel">ウマ</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.uma:10-30" onclick="titleSelect('rules.uma','10-30')">10-30</button>
      <button type="button" class="titleOpt" data-title-opt="rules.uma:5-10" onclick="titleSelect('rules.uma','5-10')">5-10</button>
      <button type="button" class="titleOpt" data-title-opt="rules.uma:10-20" onclick="titleSelect('rules.uma','10-20')">10-20</button>
      <button type="button" class="titleOpt" data-title-opt="rules.uma:none" onclick="titleSelect('rules.uma','none')">なし</button></div></div>
    </div>
-   <div class="note">設定はこのブラウザに保存され、次の対局開始から反映されます。</div></div>
+   <div class="note">既定はMリーグ寄せ（赤各1・喰いタンあり・頭ハネ・三家和流局なし・トビなし・聴牌連荘・25000／30000・ウマ10-30）。設定はこのブラウザに保存され、次の対局開始から反映されます。</div></div>
   <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()">対局開始</button>
   <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
@@ -1066,11 +1067,13 @@ function toggleRecommend(){
 
 /* ===== 設定（モード・CPU強さ・長さ）とタイトル画面 ===== */
 var SETTINGS_KEY="mahjong3dSettingsV1";
-var DEFAULT_RULES={aka:"0",kuitan:"on",doubleRon:"off",tripleRonDraw:"on",
-  tobi:"on",tenpaiRenchan:"on",points:"25000-30000",uma:"5-10"};
+/* 既定はMリーグ寄せ：赤各1・喰いタン/後付けあり・頭ハネ・三家和流局なし・
+   トビなし・聴牌連荘・25000持ち30000返し・ウマ10-30（オカ20込みで順位点+50/+10/-10/-30） */
+var DEFAULT_RULES={aka:"1",kuitan:"on",doubleRon:"off",tripleRonDraw:"off",
+  tobi:"off",tenpaiRenchan:"on",points:"25000-30000",uma:"10-30"};
 var RULE_CHOICES={aka:["0","1","2"],kuitan:["on","off"],doubleRon:["on","off"],
   tripleRonDraw:["on","off"],tobi:["on","off"],tenpaiRenchan:["on","off"],
-  points:["25000-30000","30000-30000","25000-25000"],uma:["5-10","10-20","none"]};
+  points:["25000-30000","30000-30000","25000-25000"],uma:["10-30","5-10","10-20","none"]};
 function normalizeRules(r){
   var out={};
   Object.keys(DEFAULT_RULES).forEach(function(k){
@@ -1078,14 +1081,16 @@ function normalizeRules(r){
   });
   return out;
 }
-var SETTINGS={adviceMode:"advice",cpuLevel:"normal",length:"tonpuu",rules:normalizeRules(null)};
+var SETTINGS={adviceMode:"advice",cpuLevel:"normal",length:"tonpuu",rulesVersion:2,rules:normalizeRules(null)};
 try{
   var _savedSettings=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");
   if(_savedSettings){
     if(_savedSettings.adviceMode==="practice"||_savedSettings.adviceMode==="advice")SETTINGS.adviceMode=_savedSettings.adviceMode;
     if(["weak","normal","strong"].indexOf(_savedSettings.cpuLevel)>=0)SETTINGS.cpuLevel=_savedSettings.cpuLevel;
     if(_savedSettings.length==="hanchan"||_savedSettings.length==="tonpuu")SETTINGS.length=_savedSettings.length;
-    SETTINGS.rules=normalizeRules(_savedSettings.rules);
+    /* rulesVersion<2 の保存設定は旧既定のため、Mリーグ寄せ既定へ一度だけリセット */
+    SETTINGS.rules=_savedSettings.rulesVersion===2?normalizeRules(_savedSettings.rules):normalizeRules(null);
+    if(_savedSettings.rulesVersion!==2)saveSettings();
   }
 }catch(e){}
 function currentRules(){return normalizeRules((typeof G!=="undefined"&&G&&G.rules)||SETTINGS.rules);}
@@ -2960,7 +2965,8 @@ function finalStandings(){
   /* 同点は起家優先。ウマ・オカはルール設定に従う
      （オカ＝（返し点−持ち点）×4をトップへ） */
   var rules=currentRules();
-  var uma=rules.uma==="10-20"?[20,10,-10,-20]
+  var uma=rules.uma==="10-30"?[30,10,-10,-30]
+    :rules.uma==="10-20"?[20,10,-10,-20]
     :rules.uma==="none"?[0,0,0,0]:[10,5,-5,-10];
   var startPoints=parseInt(rules.points.split("-")[0],10);
   var returnPoints=parseInt(rules.points.split("-")[1],10);
