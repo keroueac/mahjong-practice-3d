@@ -369,7 +369,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 </div>
 <p class="note">AI: Miai Mahjong by nanomena（https://riichi.miai.moe/）。モデルは Miai Model License 1.0（miai/MODEL-LICENSE.txt同梱）、エンジンMikiriはMIT（miai/MIKIRI-LICENSE.txt同梱）。</p>
 
-<div id="titleScreen" role="dialog" aria-label="タイトル画面">
+<div id="titleScreen" class="show" role="dialog" aria-label="タイトル画面">
  <div class="titlePanel">
   <h2>麻雀練習卓 3D</h2>
   <div class="note">Miai推奨＋フリーチャット相談つき四人麻雀</div>
@@ -389,7 +389,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <button type="button" class="titleOpt" data-title-opt="length:tonpuu" onclick="titleSelect('length','tonpuu')">東風戦</button>
     <button type="button" class="titleOpt" data-title-opt="length:hanchan" onclick="titleSelect('length','hanchan')">半荘戦</button>
    </div><div class="note">東風戦／半荘戦は対局開始前にここで選びます。起家（最初の親）とあなたの席風はランダムに決まります。</div></div>
-  <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()" disabled>対局開始（Miai読み込み中…）</button>
+  <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()">対局開始</button>
   <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
    <button type="button" class="act sub" id="btnTitleReplay" onclick="openReplay()">牌譜を振り返る</button>
@@ -1042,8 +1042,7 @@ function closeTitle(){
   if(TITLE_PAUSED){TITLE_PAUSED=false;resumeAfterPause();}
 }
 function startFromTitle(){
-  if(typeof MIAI!=="undefined"&&MIAI.state==="loading")return;
-  saveSettings();hideTitle();TITLE_PAUSED=false;
+  saveSettings();hideTitle();TITLE_PAUSED=false;window.__titleStarted=true;
   newGame(SETTINGS.length);
 }
 
@@ -1502,7 +1501,7 @@ function updateTitleMiaiGate(){
     btn.disabled=false;btn.textContent="対局開始";
     if(st)st.textContent="Miai読み込みに失敗しました。推奨手は向聴・受け入れ計算で表示されます";
   }else{
-    btn.disabled=true;btn.textContent="対局開始（Miai読み込み中…）";
+    btn.disabled=false;btn.textContent="対局開始";
     if(st&&!st.dataset.progress)st.textContent="Miai読み込み中…（約51MB）";
   }
 }
@@ -3409,7 +3408,7 @@ function log(s){
 }
 function logClear(){document.getElementById("log").textContent="";}
 function render(){
-  if(!G||!G.players)return;
+  if(!G||!G.players||!document.getElementById("center"))return;
   var cScore=function(i){return '<span class="cScore s'+i+'"><b>'+WINDS[seatWind(i)]+'</b>'+
     G.scores[i].toLocaleString()+'</span>';};
   document.getElementById("center").innerHTML=
@@ -3498,6 +3497,8 @@ function render(){
 }
 if(typeof document!=="undefined"&&document.getElementById("seat0")){
   newGame();
+}else if(typeof document!=="undefined"){
+  applyTitleSelection();
 }
 </script>
 <script type="module">
@@ -4474,7 +4475,7 @@ function renderRoundResult(){
   const button=r.gameEnd
     ?matchReviewHtml()+
       '<button class="act roundResultNext" onclick="openTitle()">もう一度対局</button> '+
-      '<button class="act sub roundResultNext" onclick="openReplay()">牌譜を振り返る</button>' '
+      '<button class="act sub roundResultNext" onclick="openReplay()">牌譜を振り返る</button>'
     :'<button class="act roundResultNext" onclick="nextRound()">次の局へ</button>';
   el.innerHTML='<div class="roundResultPanel" role="dialog" aria-label="'+
     esc(r.roundLabel)+'の結果"><div class="roundResultKicker">'+kicker+"</div>"+
@@ -4645,8 +4646,9 @@ render=function(){
   renderPanels();
 };
 try{renderStats();}catch(e){console.error(e);}
-try{newGame();}catch(e){console.error(e);var fb=document.getElementById("glFallback");fb.style.display="flex";fb.textContent="3D初期化エラー: "+e.message;}
-try{openTitle();}catch(e){console.error(e);}
+if(window.__titleStarted&&typeof G!=="undefined"&&G&&G.players){try{render();}catch(e){console.error(e);}}
+else{try{newGame();}catch(e){console.error(e);var fb=document.getElementById("glFallback");fb.style.display="flex";fb.textContent="3D初期化エラー: "+e.message;}
+try{openTitle();}catch(e){console.error(e);}}
 </script>
 <script type="module">
 
