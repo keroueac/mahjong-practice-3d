@@ -1711,25 +1711,34 @@ function waitsForCounts(c,meldCount){
   return waits;
 }
 /* 自家の聴牌表示: 聴牌なら待ち牌と残り枚数、打牌で聴牌になる形なら
-   その打牌と待ちを出す。副露聴牌でも表示する（リーチ可否は別判定） */
-function tenpaiInfoHtml(){
+   その打牌と待ちを出す。手牌の牌にホバー／フォーカスしている間は、
+   その牌を切った場合のあがり牌と、あがり牌ごとの残り枚数・合計枚数に
+   絞って出す（テンパイを崩す牌ならその旨も出す）。
+   副露聴牌でも表示する（リーチ可否は別判定） */
+function tenpaiInfoHtml(selectedTile){
   if(!G||!G.players||G.over)return "";
   var p=G.players[0],vis=visibleCounts();
+  var remainOf=function(t){return Math.max(0,4-vis[t]);};
   var waitText=function(waits){
     return waits.map(function(t){
       return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>"+tileName(t)+
-        "（残り"+Math.max(0,4-vis[t])+"枚）";
+        "（残り"+remainOf(t)+"枚）";
     }).join(" ");
   };
-  var furitenNote=function(waits){
-    return waits.some(function(t){return (p.discardHistory||p.discards||[]).indexOf(t)>=0;})
-      ?" ※フリテン（待ちが自分の河にある）":"";
+  var waitTotal=function(waits){
+    return waits.reduce(function(a,t){return a+remainOf(t);},0);
+  };
+  var furitenNote=function(waits,cut){
+    return waits.some(function(t){
+      return t===cut||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
+    })?" ※フリテン（待ちが自分の河にある）":"";
   };
   if(p.drawn===null){
     if(p.hand.length%3!==1)return "";
     if(shanten(countsOf(p.hand),p.melds.length)!==0)return "";
     var waits=waitsFor(0);
-    return (p.riichi?"リーチ中・":"")+"テンパイ！ 待ち: "+waitText(waits)+furitenNote(waits);
+    return (p.riichi?"リーチ中・":"")+"テンパイ！ あがり牌: "+waitText(waits)+
+      "（合計"+waitTotal(waits)+"枚）"+furitenNote(waits,null);
   }
   var tiles=p.hand.concat([p.drawn]),seen={},opts=[];
   tiles.forEach(function(t){
@@ -1742,12 +1751,29 @@ function tenpaiInfoHtml(){
   if(!opts.length)return "";
   if(p.riichi){
     var rw=opts.filter(function(o){return o.cut===p.drawn;})[0]||opts[0];
-    return "リーチ中・テンパイ！ 待ち: "+waitText(rw.waits)+furitenNote(rw.waits);
+    return "リーチ中・テンパイ！ あがり牌: "+waitText(rw.waits)+
+      "（合計"+waitTotal(rw.waits)+"枚）"+furitenNote(rw.waits,rw.cut);
+  }
+  var riichiNote=(isMenzen(p)&&G.scores[0]>=1000&&G.phase==="playerTurn"
+    ?"（門前なのでリーチできます）":"");
+  if(typeof selectedTile==="number"&&G.phase==="playerTurn"&&
+     tiles.indexOf(selectedTile)>=0){
+    if(p.forbidden.indexOf(selectedTile)>=0)
+      return "選択中：打"+tileName(selectedTile)+"は切れません（食い替え禁止）";
+    var sel=opts.filter(function(o){return o.cut===selectedTile;})[0];
+    if(sel)
+      return "選択中：打"+tileName(sel.cut)+"でテンパイ！ あがり牌: "+
+        waitText(sel.waits)+"（合計"+waitTotal(sel.waits)+"枚）"+
+        furitenNote(sel.waits,sel.cut)+riichiNote;
+    var restSel=tiles.slice();restSel.splice(restSel.indexOf(selectedTile),1);
+    return "選択中：打"+tileName(selectedTile)+"ではテンパイになりません（"+
+      shanten(countsOf(restSel),p.melds.length)+"向聴）。テンパイになる打牌: "+
+      opts.map(function(o){return "打"+tileName(o.cut);}).join("／");
   }
   return "テンパイ！ "+opts.map(function(o){
-    return "打"+tileName(o.cut)+"で待ち "+waitText(o.waits)+furitenNote(o.waits);
-  }).join(" ／ ")+(isMenzen(p)&&G.scores[0]>=1000&&G.phase==="playerTurn"
-    ?"（門前なのでリーチできます）":"");
+    return "打"+tileName(o.cut)+"で待ち "+waitText(o.waits)+
+      "（合計"+waitTotal(o.waits)+"枚）"+furitenNote(o.waits,o.cut);
+  }).join(" ／ ")+riichiNote;
 }
 function isFuriten(i){
   var p=G.players[i];
@@ -3621,6 +3647,14 @@ function applyHover(t){
   document.querySelectorAll("#mobileHand button[data-tile]").forEach(el=>{
     el.classList.toggle("sameTile",t!==null&&+el.getAttribute("data-tile")===t);
   });
+  /* テンパイ表示を選択中の牌に連動させる。手牌ボタン自体は差し替えないので
+     タッチの click（打牌）は消えない */
+  const tenpaiEl=document.getElementById("tenpaiInfo");
+  if(tenpaiEl&&typeof tenpaiInfoHtml==="function"){
+    const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(t):"";
+    if(tenpaiEl.innerHTML!==th)tenpaiEl.innerHTML=th;
+    tenpaiEl.style.display=th?"block":"none";
+  }
   requestRender();
 }
 window.hoverSameTile=function(t){
@@ -4373,6 +4407,7 @@ function renderMobileHand(){
       (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
       (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(isRec?"（推奨）":"")+(isDora?"（ドラ）":"")+'" title="'+name+'" '+
       'onmouseenter="hoverSameTile('+t+')" onmouseleave="hoverSameTile(null)" '+
+      'onfocus="hoverSameTile('+t+')" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
       tileSVG(t)+(isDora?'<span class="doraBadge">ドラ</span>':"")+"</button>";
@@ -4503,7 +4538,7 @@ function renderPanels(){
   if(practiceNote)practiceNote.style.display=practice?"":"none";
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl){
-    const th=(G&&G.players)?tenpaiInfoHtml():"";
+    const th=(G&&G.players)?tenpaiInfoHtml(hoverTile):"";
     tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
   }
