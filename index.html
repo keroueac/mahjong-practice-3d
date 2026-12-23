@@ -91,6 +91,10 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons .callPrompt .tile.small{width:26px;height:36px}
 #callButtons .callAdvice{flex:1 1 100%;text-align:center;color:#ffe9a8;font-weight:800;font-size:15px;line-height:1.45}
 #callButtons .callAdvice.pass{color:#cfe8d8}
+#callButtons .callAdvice.riichiAdvice{color:#ffd7d7}
+#callButtons .callAdvice.riichiAdvice.dama{color:#c9e7ff}
+#tenpaiInfo .riichiAdviceText,#tenpaiOverlay .riichiAdviceText{color:#8a1c1c}
+#tenpaiInfo .riichiAdviceText.dama,#tenpaiOverlay .riichiAdviceText.dama{color:#145c8a}
 #callButtons .callAdvice .src{opacity:.75;font-weight:600;font-size:12px}
 /* 鳴き推奨カーソル: 推奨ボタンに金枠＋▼（静止表示、推奨オフ時は付けない）。
    ▼の分だけボタン行の上に余白を確保し、推奨文と重ならないようにする */
@@ -813,7 +817,7 @@ function evaluateWin(c,opts){
     if(i>=27){honor=true;tanyao=false;allTerm=false;if(i!==32)ryuui=false;}
     else{
       suits[Math.floor(i/9)]=1;allHonor=false;
-      if(i%9!==0&&i%9!==8){tanyao=false;allTerm=false;}
+      if(i%9!==0&&i%9!==8){allTerm=false;}else{tanyao=false;}
       if(!(i>=18&&[1,2,3,5,7].indexOf(i%9)>=0))ryuui=false;
     }
   }
@@ -1744,9 +1748,12 @@ function tenpaiInfoHtml(selectedTile){
   var furiten=waits.some(function(t){
     return t===selectedTile||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
   })?" ※フリテン（待ちが自分の河にある）":"";
+  var advice=riichiAdvice(selectedTile);
   return "テンパイ！ "+tileG(selectedTile)+"を切って待ち "+
     waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join(" ")+
-    "（合計"+total+"枚）"+furiten;
+    "（合計"+total+"枚）"+furiten+
+    (advice?' <span class="riichiAdviceText'+(advice.choice==="dama"?" dama":"")+'">'+
+      esc(advice.text)+"</span>":"");
 }
 function isFuriten(i){
   var p=G.players[i];
@@ -1775,6 +1782,138 @@ function canRiichiNow(){
     return shanten(countsOf(rest),p.melds.length)===0;
   });
 }
+
+/* ===== リーチ／ダマ推奨 =====
+   主根拠はMiai分布の reach_dahai（リーチ打牌）対 dahai（ダマ打牌）。
+   Miaiが拮抗／未接続のときは、待ち枚数・ダマ役と翻数・ドラ・フリテン・
+   残り巡目・他家リーチ・点数状況（オーラス順位／親）で判定する。 */
+function miaiRiichiProbs(tenpaiTiles){
+  if(!miaiTopFresh())return null;
+  var names={};
+  (tenpaiTiles||[]).forEach(function(t){names[mjaiTile(t)]=1;});
+  var reach=0,dama=0,seen=false;
+  MIAI.top.forEach(function(c){
+    if(!c||typeof c.prob!=="number"||!isFinite(c.prob))return;
+    var type=(c.mjai&&c.mjai.type)||"",pai=(c.mjai&&c.mjai.pai)||null;
+    if(!type&&!pai){
+      var m=/^(reach_dahai|dahai) ([^ ]+)/.exec(c.label||"");
+      if(m){type=m[1];pai=m[2];}
+    }
+    if((type!=="reach_dahai"&&type!=="dahai")||!names[pai])return;
+    seen=true;
+    if(type==="reach_dahai")reach+=c.prob;else dama+=c.prob;
+  });
+  return seen?{reach:reach,dama:dama}:null;
+}
+function riichiAdvice(selectedTile){
+  if(!canRiichiNow()||!recVisible())return null;
+  var p=G.players[0];
+  var tiles=p.hand.concat([p.drawn]),seen={},options=[];
+  var vis=visibleCounts();
+  var doraTiles=doraIndicators().map(doraFromIndicator);
+  tiles.forEach(function(t){
+    if(seen[t]||p.forbidden.indexOf(t)>=0)return;
+    seen[t]=1;
+    var rest=tiles.slice();rest.splice(rest.indexOf(t),1);
+    if(shanten(countsOf(rest),p.melds.length)!==0)return;
+    var waits=waitsForCounts(countsOf(rest),p.melds.length);
+    var waitTotal=waits.reduce(function(a,w){
+      return a+Math.max(0,4-vis[w]-(w===t?1:0));
+    },0);
+    var doraCount=rest.concat(meldTiles(p)).filter(function(x){
+      return doraTiles.indexOf(x)>=0;
+    }).length;
+    /* ダマのロン役・翻数（待ちごとに評価し最大を取る。ツモは門前ツモで常に役あり） */
+    var damaHan=0,damaYaku=[],yakuWaits=0;
+    waits.forEach(function(w){
+      var c=countsOf(rest.concat(meldTiles(p),[w]));
+      var res=evaluateWin(c,{tsumo:false,riichi:false,
+        seatWind:seatWind(0),roundWind:roundWind(),dealer:G.dealer===0,
+        dora:doraTiles,concealed:countsOf(rest.concat([w])),melds:p.melds,winTile:w});
+      if(res){yakuWaits++;if(res.han>damaHan){damaHan=res.han;damaYaku=res.yaku;}}
+    });
+    var furiten=waits.some(function(w){
+      return w===t||(p.discardHistory||p.discards||[]).indexOf(w)>=0;
+    });
+    options.push({tile:t,waits:waits,waitTotal:waitTotal,doraCount:doraCount,
+      damaHan:damaHan,damaYaku:damaYaku,yakuWaits:yakuWaits,furiten:furiten});
+  });
+  if(!options.length)return null;
+  var opt=null;
+  if(typeof selectedTile==="number")
+    opt=options.filter(function(o){return o.tile===selectedTile;})[0]||null;
+  if(!opt){
+    opt=options.slice().sort(function(a,b){
+      var pa=miaiProbFor(a.tile),pb=miaiProbFor(b.tile);
+      if(pa!==null||pb!==null)return (pb||0)-(pa||0);
+      return b.waitTotal-a.waitTotal||b.damaHan-a.damaHan;
+    })[0];
+  }
+  var miai=miaiRiichiProbs(typeof selectedTile==="number"&&opt.tile===selectedTile
+    ?[opt.tile]:options.map(function(o){return o.tile;}));
+  var factors=[]; /* w>0: リーチ寄り / w<0: ダマ寄り */
+  function add(w,text){factors.push({w:w,text:text});}
+  if(opt.furiten)add(-3,"フリテンでダマなら待ち替えできる");
+  else if(opt.damaHan===0)add(3,"ダマだとロン役がない");
+  else{
+    var names=opt.damaYaku.map(function(y){
+      return y.name.replace("断么九","タンヤオ");
+    }).slice(0,2).join("・");
+    var damaText="ダマでも"+opt.damaHan+"翻（"+names+
+      (opt.doraCount?"・ドラ"+opt.doraCount:"")+"）";
+    if(opt.damaHan>=5)add(-3,damaText+"で十分");
+    else if(opt.damaHan>=3)add(-2,damaText);
+    else if(opt.damaHan===2)add(-1,damaText);
+    else add(1,"ダマは"+opt.damaHan+"翻でリーチの打点上乗せが大きい");
+    if(opt.yakuWaits<opt.waits.length)add(1,"リーチなら全ての待ちでロンできる");
+  }
+  if(opt.waitTotal>=7)add(2,"待ち"+opt.waitTotal+"枚と広い");
+  else if(opt.waitTotal>=5)add(1,"待ち"+opt.waitTotal+"枚");
+  else if(opt.waitTotal<=2)add(-2,"待ち"+opt.waitTotal+"枚と狭い");
+  else if(opt.waitTotal<=3)add(-1,"待ち"+opt.waitTotal+"枚");
+  var wall=G.wall?G.wall.length:0;
+  if(wall>=45)add(1,"序盤でツモ回数が多い");
+  else if(wall<=6)add(-2,"終盤で巡目が少ない");
+  else if(wall<=12)add(-1,"終盤寄り");
+  var oppRiichi=G.players.some(function(q,i){return i>0&&q.riichi;});
+  if(oppRiichi)add(-2,"他家リーチにダマなら降りられる");
+  if(G.dealer===0)add(1,"親で打点と連荘の価値が高い");
+  if(G.round>=maxRound()){
+    var rank=1+G.scores.filter(function(s){return s>G.scores[0];}).length;
+    if(rank===1)add(-2,"オーラストップで供託を守れる");
+    else if(rank===4)add(1,"オーラスで打点が要る");
+  }
+  if(G.sticks>=2)add(1,"供託"+G.sticks+"本を取れる");
+  var score=factors.reduce(function(a,f){return a+f.w;},0);
+  var choice=null,decisive=false;
+  if(miai&&(miai.reach+miai.dama)>=0.08){
+    var share=miai.reach/(miai.reach+miai.dama);
+    if(share>=0.62){choice="riichi";decisive=true;}
+    else if(share<=0.38){choice="dama";decisive=true;}
+    else score+=share>0.5?1:-1;
+  }
+  if(!choice)choice=score>=0?"riichi":"dama";
+  var aligned=factors.filter(function(f){
+    return choice==="riichi"?f.w>0:f.w<0;
+  }).sort(function(a,b){return Math.abs(b.w)-Math.abs(a.w);});
+  var reasons=aligned.slice(0,2).map(function(f){return f.text;});
+  if(!reasons.length)reasons.push("待ち"+opt.waitTotal+"枚");
+  var label=(choice==="riichi"?"リーチ推奨":"ダマ推奨")+
+    (!decisive&&Math.abs(score)<=1?"（僅差）":"");
+  var pct=function(x){return (x*100).toFixed(x<0.1?1:0)+"%";};
+  var text=label+"："+reasons.join("・")+
+    (miai?"（Miai リーチ"+pct(miai.reach)+"・ダマ"+pct(miai.dama)+"）":"");
+  return {choice:choice,label:label,reason:reasons.join("・"),text:text,
+    tile:opt.tile,waitTotal:opt.waitTotal,damaHan:opt.damaHan,score:score,
+    miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
+}
+function riichiAdviceHtml(selectedTile){
+  var a=riichiAdvice(selectedTile);
+  if(!a)return "";
+  return '<span class="callAdvice riichiAdvice'+(a.choice==="dama"?" dama":"")+'">'+
+    esc(a.text)+"</span>";
+}
+
 /* アクションボタンは実行できるときだけ表示し、できないときは無効表示も出さない */
 function setActionButton(id,show){
   var el=document.getElementById(id);
@@ -4640,7 +4779,7 @@ function renderPanels(){
         (recPass?' aria-label="見送る（推奨）"':"")+">"+(recPass?recMark:"")+"見送る</button>";
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
       html=(canRiichi
-        ?'<span class="callPrompt">テンパイ！リーチできます</span>'+
+        ?'<span class="callPrompt">テンパイ！リーチできます</span>'+riichiAdviceHtml(hoverOwnHand?hoverTile:null)+
           '<button class="act warn" onclick="toggleRiichi()">'+
           (G.riichiArmed?"リーチ宣言中（聴牌を保つ牌を切る）":"リーチ宣言して切る")+"</button>"
         :"")+ownKanOptions(0).map(o=>
