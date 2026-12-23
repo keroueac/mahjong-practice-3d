@@ -346,9 +346,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <div class="controls">
       <button class="act sub" id="btnRecommendToggle" onclick="toggleRecommend()" aria-pressed="true">推奨手: オン</button>
       <button class="act sub" id="btnUndo" onclick="undoMove()" disabled style="display:none">↩ 1手戻す</button>
-      <button class="act sub" id="btnTonpuu" onclick="newGame('tonpuu')">東風戦</button>
-      <button class="act sub" id="btnHanchan" onclick="newGame('hanchan')">半荘戦</button>
-      <button class="act sub" onclick="newGame()">最初から</button>
+      <button class="act sub" onclick="openTitle()">最初から</button>
       <button class="act sub" onclick="showStats()">成績</button>
       <button class="act sub" id="btnMute" onclick="toggleMute()" aria-pressed="false">🔊 音ON</button>
       <button class="act sub" onclick="openTitle()">タイトル</button>
@@ -390,7 +388,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
    <div class="titleOpts">
     <button type="button" class="titleOpt" data-title-opt="length:tonpuu" onclick="titleSelect('length','tonpuu')">東風戦</button>
     <button type="button" class="titleOpt" data-title-opt="length:hanchan" onclick="titleSelect('length','hanchan')">半荘戦</button>
-   </div></div>
+   </div><div class="note">東風戦／半荘戦は対局開始前にここで選びます。起家（最初の親）とあなたの席風はランダムに決まります。</div></div>
   <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()" disabled>対局開始（Miai読み込み中…）</button>
   <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
@@ -1608,11 +1606,12 @@ function newGame(mode){
   GAME_GEN++;UNDO_STACK=[];REPLAY=null;
   var rb=document.getElementById("replayBar");
   if(rb)rb.classList.remove("show");
+  var startDealer=Math.floor(Math.random()*4); /* 起家ランダム: あなたの席風も東南西北からランダム */
   G={mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,
-    scores:[25000,25000,25000,25000],round:1,dealer:0,honba:0,sticks:0,over:false,
+    scores:[25000,25000,25000,25000],round:1,dealer:startDealer,startDealer:startDealer,honba:0,sticks:0,over:false,
     matchStats:{rounds:0,wins:0,dealins:0,riichiRounds:0,furoRounds:0,recDecisions:0,recMatches:0},
     reviewStats:emptyReviewStats(),
-    paifu:{date:Date.now(),mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,rounds:[]},
+    paifu:{date:Date.now(),mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,startDealer:startDealer,rounds:[]},
     lastDiscard:null,
     recordSavedId:null,roundStatsCounted:false};
   MIAI.gen++;MIAI.log=[];miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
@@ -1659,12 +1658,13 @@ function startRound(){
   logClear();
   mjaiPush({type:"start_kyoku",bakaze:["E","S","W","N"][roundWind()],dora_marker:mjaiTile(G.doraInd),kyoku:roundInWind(),honba:G.honba,kyotaku:G.sticks,oya:G.dealer,scores:G.scores.slice(),
     tehais:G.players.map(function(p,i){return i===0?p.hand.map(mjaiTile):new Array(13).fill("?");})});
-  log(roundLabel()+" 開始（"+(G.mode==="hanchan"?"半荘戦":"東風戦")+"、親: "+G.players[G.dealer].name+"、"+G.honba+"本場・供託"+G.sticks+"、ドラ表示: "+tileName(G.doraInd)+"）");
+  log(roundLabel()+" 開始（"+(G.mode==="hanchan"?"半荘戦":"東風戦")+"、親: "+G.players[G.dealer].name+"、あなたは"+WINDS[seatWind(0)]+"家、"+G.honba+"本場・供託"+G.sticks+"、ドラ表示: "+tileName(G.doraInd)+"）");
   paifuStartRound();
   render();
   schedule(drawPhase,500);
 }
 function seatWind(i){return (i-G.dealer+4)%4;}
+function startOrder(i){return (i-((G&&G.startDealer)||0)+4)%4;} /* 同点時は起家に近い順 */
 function meldTiles(p){
   var out=[];(p.melds||[]).forEach(function(m){m.tiles.forEach(function(t){out.push(t);});});
   return out;
@@ -2600,7 +2600,7 @@ function exhaustiveDraw(){
 function finalStandings(){
   /* 同点は起家優先。ウマ5-10（+10/+5/-5/-10）、オカは25000持ち30000返しの20000点をトップへ */
   var uma=[10,5,-5,-10];
-  var rank=[0,1,2,3].sort(function(a,b){return G.scores[b]-G.scores[a]||a-b;});
+  var rank=[0,1,2,3].sort(function(a,b){return G.scores[b]-G.scores[a]||startOrder(a)-startOrder(b);});
   return rank.map(function(i,k){
     return {player:i,rank:k+1,score:G.scores[i],
       pt:(G.scores[i]-30000)/1000+uma[k]+(k===0?20:0)};
@@ -2636,7 +2636,7 @@ function endRound(dealerRenchan,opts){
   if(gameEnd){
     G.over=true;
     if(G.sticks>0){
-      var top=[0,1,2,3].sort(function(a,b){return G.scores[b]-G.scores[a]||a-b;})[0];
+      var top=[0,1,2,3].sort(function(a,b){return G.scores[b]-G.scores[a]||startOrder(a)-startOrder(b);})[0];
       G.scores[top]+=G.sticks*1000;G.sticks=0;
     }
     var standings=finalStandings();
@@ -4473,9 +4473,8 @@ function renderRoundResult(){
   }
   const button=r.gameEnd
     ?matchReviewHtml()+
-      '<button class="act roundResultNext" onclick="newGame()">もう一度対局</button> '+
-      '<button class="act sub roundResultNext" onclick="openReplay()">牌譜を振り返る</button> '+
-      '<button class="act sub roundResultNext" onclick="openTitle()">タイトルへ</button>'
+      '<button class="act roundResultNext" onclick="openTitle()">もう一度対局</button> '+
+      '<button class="act sub roundResultNext" onclick="openReplay()">牌譜を振り返る</button>' '
     :'<button class="act roundResultNext" onclick="nextRound()">次の局へ</button>';
   el.innerHTML='<div class="roundResultPanel" role="dialog" aria-label="'+
     esc(r.roundLabel)+'の結果"><div class="roundResultKicker">'+kicker+"</div>"+
@@ -4535,9 +4534,6 @@ function renderPanels(){
     bu.disabled=!UNDO_STACK.length;
     bu.textContent="↩ 1手戻す"+(UNDO_STACK.length>1?"（あと"+UNDO_STACK.length+"手）":"");
   }
-  const bt=document.getElementById("btnTonpuu"),bh=document.getElementById("btnHanchan");
-  if(bt)bt.classList.toggle("modeOn",!!G&&G.mode==="tonpuu");
-  if(bh)bh.classList.toggle("modeOn",!!G&&G.mode==="hanchan");
   if(REPLAY&&SHOW_RECOMMEND&&G&&G.lastCandidates&&G.lastCandidates.length){
     const top=G.lastCandidates.slice(0,5);
     const maxU=Math.max.apply(null,top.map(x=>x.ukeire).concat([1]));
