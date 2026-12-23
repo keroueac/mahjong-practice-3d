@@ -262,9 +262,9 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
-#tenpaiOverlay{display:none;position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:94%;background:rgba(255,243,205,.96);border:3px solid #e0a800;color:#4a3500;border-radius:16px;padding:10px 16px;font-weight:900;font-size:clamp(16px,2.2vw,22px);line-height:1.45;text-align:center;box-shadow:0 10px 28px #000a}
+#tenpaiOverlay{display:none;position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:58;width:max-content;pointer-events:none;max-width:94%;background:rgba(255,243,205,.96);border:3px solid #e0a800;color:#4a3500;border-radius:16px;padding:10px 16px;font-weight:900;font-size:clamp(16px,2.2vw,22px);line-height:1.45;text-align:center;box-shadow:0 10px 28px #000a}
 #tenpaiOverlay .waitTile{display:inline-block;vertical-align:-14px;margin:0 3px}
-#tenpaiOverlay .tile{width:44px;height:62px}
+#tenpaiOverlay .tile{width:52px;height:74px}
 @media(max-width:640px){#tenpaiOverlay{bottom:17%;padding:7px 10px;font-size:15px}#tenpaiOverlay .tile{width:32px;height:45px}#tenpaiOverlay .waitTile{vertical-align:-10px}}
 
 #lastDiscardInfo,#modeInfo{font-size:13px;font-weight:700;color:#2c4234;background:#eef4ee;border:1px solid #cfe0cf;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.5}
@@ -3645,7 +3645,7 @@ function syncTenpaiOverlay(th){
   const ov=document.getElementById("tenpaiOverlay");
   if(!ov)return;
   if(ov.innerHTML!==th)ov.innerHTML=th;
-  ov.style.display=th?"block":"none";
+  ov.style.display=th?"block":"none";ov.style.visibility=th?"visible":"hidden";ov.style.opacity=th?"1":"0";
 }
 function applyHover(t){
   hoverTargets.forEach(o=>{if(o.hl)o.hl.visible=(o.tile===t);});
@@ -3985,6 +3985,7 @@ function initGL(){
   renderer.shadowMap.autoUpdate=false; /* 影は局面が変わったフレームだけ更新 */
   renderer.shadowMap.needsUpdate=true;
   stage.appendChild(renderer.domElement);
+  const _ov=document.getElementById("tenpaiOverlay");if(_ov)stage.appendChild(_ov); /* canvasより後ろのDOM順にして確実に卓上へ */
   /* GPU側でコンテキストが失われるとcanvasが真っ白になる。
      preventDefaultで復旧可能にし、自動で復旧を試みる。再読み込みは
      最後の手段で、復旧できたら現在の局面から描き直す */
