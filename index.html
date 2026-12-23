@@ -22,7 +22,6 @@ h1{font-size:24px;margin:4px 0;letter-spacing:.08em}
 #stage canvas{display:block;width:100%;height:100%;touch-action:manipulation}
 #glFallback{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;line-height:1.8;background:rgba(5,35,24,.94)}
 #doraWall{position:absolute;top:10px;left:10px;z-index:5;pointer-events:none;background:rgba(5,35,24,.74);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 6px 7px;box-shadow:0 6px 18px #0008;color:#fff}
-#doraWall .doraLabel{font-size:12px;font-weight:700;letter-spacing:.08em;line-height:1.2;margin:0 0 4px 1px}
 #doraWall .doraTiles{display:flex;gap:1px;align-items:flex-end}
 #doraWall .tile{width:34px;height:48px;border-bottom-width:3px;border-radius:7px;background:#fffdf2;padding:1px}
 #doraWall .tileBack{display:inline-block;width:34px;height:48px;border:1px solid #a85a18;border-bottom:3px solid #8a4510;border-radius:7px;background:linear-gradient(180deg,#fffdf4 0 18%,#e08a35 19%,#c96a1d 100%);box-shadow:inset 0 0 0 2px #ffffff55}
@@ -164,7 +163,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   .noteDetails .note{margin:4px 0 2px}
   .layout{gap:0}.card{padding:10px;border-radius:14px;margin:8px}
   #stage{width:100%;aspect-ratio:1/1.08;border-radius:0;box-shadow:none}
-  #doraWall{top:6px;left:6px;padding:4px}#doraWall .doraLabel{font-size:10px;margin-bottom:3px}
+  #doraWall{top:6px;left:6px;padding:4px}
   #doraWall .tile,#doraWall .tileBack{width:23px;height:33px}
   #roundResult{padding:10px}
   .roundResultPanel{width:96vw;max-height:94dvh;padding:14px 12px 16px;border-radius:18px}
@@ -185,7 +184,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      卓の下部に重ね、スクロールしても下端に貼り付く */
   #mobileHand{display:flex;gap:0;align-items:flex-end;position:sticky;bottom:0;z-index:45; /* ツモ牌以外は密着（ツモ牌だけmargin-leftで離す） */
     margin-top:calc(-7vw - 30px); /* 手牌そのものを卓の下部に重ね、盤と手牌の間の余白をなくす（牌の高さ≒10vwの約7割が卓に被る） */
-    padding:30px 1px calc(6px + env(safe-area-inset-bottom)); /* 上30pxはドラバッジ・推奨▼の逃げ場（卓に重なって表示される） */
+    padding:30px 1px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼・ドラのきらめきの逃げ場 */
     background:linear-gradient(180deg,rgba(6,40,26,0) calc(100% - 20px),rgba(6,40,26,.92));box-shadow:none}
   #mobileHand.riichiArmed{background:linear-gradient(180deg,rgba(90,10,10,0) calc(100% - 20px),rgba(90,10,10,.94))}
   #mobileHand button{position:relative;flex:1 1 0;min-width:0;aspect-ratio:40/56;padding:0;border:2px solid #3d2c12;border-top:8px solid #e8890c;border-right:4px solid #e7dbc2;
@@ -241,6 +240,12 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 .titleOpt small{display:block;font-weight:600;color:#5d6d61;font-size:12px;line-height:1.5;margin-top:3px}
 .titleOpt.modeOn{border-color:#e3b93c;background:linear-gradient(120deg,#fff6d8,#ffe9a8)}
 .titleStart{width:100%;font-size:20px;padding:16px;margin-top:8px}
+.ruleGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.ruleItem{min-width:0}
+.ruleItem .tgLabel{font-size:13px;margin-bottom:5px}
+.ruleItem .titleOpts{gap:5px}
+.ruleItem .titleOpt{padding:8px 5px;font-size:13px;text-align:center}
+@media(max-width:640px){.ruleGrid{grid-template-columns:1fr}}
 .titleSub{display:flex;gap:8px;margin-top:10px}.titleSub button{flex:1}
 .titleSub button:disabled{opacity:.45;cursor:default}
 /* 牌譜振り返りバー */
@@ -252,17 +257,30 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 .replayDec .ok{color:#7be495}.replayDec .ng{color:#ff9d8a}
 .replayBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .replayBtns button{padding:9px 14px;border:0;border-radius:10px;background:#145c3a;color:#fff;font-weight:bold;cursor:pointer;font-size:14px;min-height:42px}
-/* ドラ目印・ツモ切り・同種牌ハイライト */
-.tile.dora{outline:3px solid #ff8f00;outline-offset:-1px}
-/* ドラバッジは牌に被せず、牌の真上に大きく出す（老眼でも読める14px） */
-.doraBadge{position:absolute;top:-29px;right:-8px;z-index:3;background:#ffb300;color:#2a1c00;font-size:14px;font-weight:900;line-height:1.3;letter-spacing:.02em;white-space:nowrap;padding:2px 7px;border:2px solid #7a4d00;border-radius:999px;box-shadow:0 2px 6px #0009;pointer-events:none}
-#callButtons .doraBadge{top:-24px;right:-6px;font-size:12px;padding:1px 5px}
+/* ドラは枠も文字も付けず、牌そのものをピカピカ光らせる */
+.tile.dora{animation:doraGlow 1.15s ease-in-out infinite}
+.tile.dora::before,.tile.dora::after{content:"✦";position:absolute;z-index:3;color:#ffd54a;
+  text-shadow:0 0 4px #fff,0 0 9px #ffb300,0 0 16px #ff8f00;pointer-events:none;line-height:1}
+.tile.dora::before{top:-9px;right:-7px;font-size:19px;animation:doraSparkle 1.15s ease-in-out infinite}
+.tile.dora::after{bottom:-7px;left:-6px;font-size:14px;animation:doraSparkle 1.15s ease-in-out -.55s infinite}
+@keyframes doraGlow{
+  0%,100%{box-shadow:0 0 4px 1px rgba(255,193,7,.45),inset 0 0 7px rgba(255,213,74,.25);filter:brightness(1.03)}
+  50%{box-shadow:0 0 15px 5px rgba(255,193,7,.95),0 0 30px 9px rgba(255,143,0,.45),inset 0 0 13px rgba(255,236,160,.75);filter:brightness(1.18)}}
+@keyframes doraSparkle{
+  0%,100%{opacity:.25;transform:scale(.55) rotate(0deg)}
+  50%{opacity:1;transform:scale(1.25) rotate(35deg)}}
 .tile.tsumogiri{filter:brightness(.7) saturate(.65)}
 #doraWall .tile.sameTile{outline:3px solid #00e5ff;box-shadow:0 0 12px #00e5ff}
-#mobileHand button.dora{outline:3px solid #ff8f00;outline-offset:-2px}
-#mobileHand .doraBadge{top:-28px;right:-6px;font-size:13px}
-/* 推奨▼とドラバッジが重なる場合は▼をバッジの上へ逃がす */
-#mobileHand button.rec.dora .recMark{top:-56px}
+#mobileHand button.dora{animation:doraGlow 1.15s ease-in-out infinite}
+#mobileHand button.dora::before{content:"✦";position:absolute;top:-13px;right:-4px;z-index:3;
+  color:#ffd54a;font-size:22px;line-height:1;pointer-events:none;
+  text-shadow:0 0 4px #fff,0 0 10px #ffb300,0 0 18px #ff8f00;
+  animation:doraSparkle 1.15s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){
+  .tile.dora,#mobileHand button.dora,.tile.dora::before,.tile.dora::after,
+  #mobileHand button.dora::before{animation:none}
+  .tile.dora,#mobileHand button.dora{box-shadow:0 0 12px 4px rgba(255,193,7,.8)}
+}
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
@@ -283,7 +301,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌には金枠と「ドラ」バッジ、ツモ切りの捨て牌は暗く表示されます。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれます。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれます。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -401,29 +419,67 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <button type="button" class="titleOpt" data-title-opt="length:tonpuu" onclick="titleSelect('length','tonpuu')">東風戦</button>
     <button type="button" class="titleOpt" data-title-opt="length:hanchan" onclick="titleSelect('length','hanchan')">半荘戦</button>
    </div><div class="note">東風戦／半荘戦は対局開始前にここで選びます。起家（最初の親）とあなたの席風はランダムに決まります。</div></div>
+  <div class="titleGroup"><div class="tgLabel">ルール設定</div>
+   <div class="ruleGrid">
+    <div class="ruleItem"><div class="tgLabel">赤ドラ</div><div class="titleOpts three">
+     <button type="button" class="titleOpt" data-title-opt="rules.aka:0" onclick="titleSelect('rules.aka','0')">なし</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.aka:1" onclick="titleSelect('rules.aka','1')">各1枚</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.aka:2" onclick="titleSelect('rules.aka','2')">各2枚</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">喰いタン</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.kuitan:on" onclick="titleSelect('rules.kuitan','on')">あり</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.kuitan:off" onclick="titleSelect('rules.kuitan','off')">なし</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">ダブロン</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.doubleRon:off" onclick="titleSelect('rules.doubleRon','off')">なし（頭ハネ）</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.doubleRon:on" onclick="titleSelect('rules.doubleRon','on')">あり</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">三家和（トリロン）</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.tripleRonDraw:on" onclick="titleSelect('rules.tripleRonDraw','on')">流局</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.tripleRonDraw:off" onclick="titleSelect('rules.tripleRonDraw','off')">流局しない</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">トビ終了</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.tobi:on" onclick="titleSelect('rules.tobi','on')">あり</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.tobi:off" onclick="titleSelect('rules.tobi','off')">なし</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">聴牌連荘</div><div class="titleOpts">
+     <button type="button" class="titleOpt" data-title-opt="rules.tenpaiRenchan:on" onclick="titleSelect('rules.tenpaiRenchan','on')">あり</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.tenpaiRenchan:off" onclick="titleSelect('rules.tenpaiRenchan','off')">なし</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">持ち点／返し点</div><div class="titleOpts three">
+     <button type="button" class="titleOpt" data-title-opt="rules.points:25000-30000" onclick="titleSelect('rules.points','25000-30000')">25000／30000</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.points:30000-30000" onclick="titleSelect('rules.points','30000-30000')">30000／30000</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.points:25000-25000" onclick="titleSelect('rules.points','25000-25000')">25000／25000</button></div></div>
+    <div class="ruleItem"><div class="tgLabel">ウマ</div><div class="titleOpts three">
+     <button type="button" class="titleOpt" data-title-opt="rules.uma:5-10" onclick="titleSelect('rules.uma','5-10')">5-10</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.uma:10-20" onclick="titleSelect('rules.uma','10-20')">10-20</button>
+     <button type="button" class="titleOpt" data-title-opt="rules.uma:none" onclick="titleSelect('rules.uma','none')">なし</button></div></div>
+   </div>
+   <div class="note">設定はこのブラウザに保存され、次の対局開始から反映されます。</div></div>
   <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()">対局開始</button>
   <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
    <button type="button" class="act sub" id="btnTitleReplay" onclick="openReplay()">牌譜を振り返る</button>
    <button type="button" class="act sub" onclick="closeTitle()">閉じる（対局に戻る）</button>
   </div>
-  <p class="note">ドラ牌は金枠＋「ドラ」バッジ、ツモ切りは暗く表示。牌にカーソルを合わせると同種牌が光ります。</p>
+  <p class="note">ドラ牌はピカピカ光ります。ルール変更は次の対局開始から反映されます。</p>
  </div>
 </div>
 </main>
 <script>
 "use strict";
 /* ===== 牌ユーティリティ =====
-   牌は 0-33: 0-8=1-9m, 9-17=1-9p, 18-26=1-9s, 27-33=東南西北白發中 */
+   牌は 0-33: 0-8=1-9m, 9-17=1-9p, 18-26=1-9s, 27-33=東南西北白發中。
+   赤ドラは 34=赤5m, 35=赤5p, 36=赤5s（通常の5と置き換えて山に入る）。
+   向聴・役判定では baseTile() で通常の5として数える。 */
 var HONORS=["東","南","西","北","白","發","中"];
 var WINDS=["東","南","西","北"];
+function isAkaTile(t){return t>=34&&t<=36;}
+function baseTile(t){return isAkaTile(t)?[4,13,22][t-34]:t;}
+function tileSort(a,b){return baseTile(a)-baseTile(b)||a-b;}
 function tileName(t){
+  if(isAkaTile(t))return "赤5"+["m","p","s"][t-34];
   if(t<9)return (t+1)+"m";
   if(t<18)return (t-8)+"p";
   if(t<27)return (t-17)+"s";
   return HONORS[t-27];
 }
 function tileFace(t){
+  t=baseTile(t);
   if(t<9)return {main:String(t+1),sub:"萬",cls:"m"};
   if(t<18)return {main:String(t-8),sub:"筒",cls:"p"};
   if(t<27)return {main:String(t-17),sub:"索",cls:"s"};
@@ -527,6 +583,11 @@ function carvedText(x,y,size,fill,ch){
     '<text x="'+x+'" y="'+y+'"'+a+' fill="'+fill+'" stroke="'+fill+'" stroke-width="1.15" paint-order="stroke">'+ch+'</text>';
 }
 function tileSVG(t){
+  if(isAkaTile(t)){
+    /* 赤5は絵柄全体を赤系にして一目で分かるようにする */
+    return tileSVG(baseTile(t)).split(TILE_BLUE).join("#d40000")
+      .split(TILE_GREEN).join("#e53935");
+  }
   var inner;
   if(t<9){ /* 萬子: 上に漢数字（青）、下に萬（赤） */
     inner=carvedText(20,25,24,TILE_BLUE,KANJI_NUM[t])+
@@ -544,7 +605,7 @@ function tileSVG(t){
   return '<svg viewBox="0 0 40 56" aria-hidden="true" focusable="false"><g transform="translate(20 28) scale(1.08) translate(-20 -28)">'+inner+'</g></svg>';
 }
 
-function countsOf(tiles){var c=new Array(34).fill(0);tiles.forEach(function(t){c[t]++});return c;}
+function countsOf(tiles){var c=new Array(34).fill(0);tiles.forEach(function(t){c[baseTile(t)]++});return c;}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 
 
@@ -712,7 +773,7 @@ function discardCandidates(tiles14,visible,melds,forbidden){
   var c=countsOf(tiles14),seen={},out=[];
   tiles14.forEach(function(t){
     if(seen[t])return;seen[t]=1;
-    if(forbidden&&forbidden.indexOf(t)>=0)return;
+    if(forbidden&&forbidden.indexOf(baseTile(t))>=0)return;
     c[t]--;
     var u=ukeire(c,visible,melds||0);
     var f=candidateForm(c,melds||0,u.shanten);
@@ -767,8 +828,8 @@ function decomposeConcealed(c0){
 }
 function meldMentsu(melds){
   return (melds||[]).map(function(m){
-    if(m.type==="chi")return {type:"seq",tile:Math.min.apply(null,m.tiles),concealed:false,kan:false};
-    return {type:"trip",tile:m.tiles[0],concealed:m.type==="ankan",
+    if(m.type==="chi")return {type:"seq",tile:Math.min.apply(null,m.tiles.map(baseTile)),concealed:false,kan:false};
+    return {type:"trip",tile:baseTile(m.tiles[0]),concealed:m.type==="ankan",
       kan:(m.type==="ankan"||m.type==="minkan"||m.type==="kakan")};
   });
 }
@@ -797,18 +858,18 @@ function evaluateWin(c,opts){
   var concealed=opts.concealed||c;
   var menzen=!melds.some(function(m){return m.open;});
   var dealer=!!opts.dealer,tsumo=!!opts.tsumo;
-  var doraHan=0,uraHan=0;
-  (opts.dora||[]).forEach(function(t){if(t!=null)doraHan+=c[t]||0;});
-  if(opts.riichi)(opts.uraDora||[]).forEach(function(t){if(t!=null)uraHan+=c[t]||0;});
+  var doraHan=0,uraHan=0,akaHan=opts.akaHan||0;
+  (opts.dora||[]).forEach(function(t){if(t!=null)doraHan+=c[baseTile(t)]||0;});
+  if(opts.riichi)(opts.uraDora||[]).forEach(function(t){if(t!=null)uraHan+=c[baseTile(t)]||0;});
   function finish(yaku,fu,yakuman){
     var yakuHan=yaku.reduce(function(a,y){return a+y.han;},0);
     if(yakuHan<=0)return null;
-    var han=yakuman?13:yakuHan+doraHan+uraHan;
+    var han=yakuman?13:yakuHan+doraHan+uraHan+akaHan;
     var counted=!yakuman&&han>=13;
     if(counted)han=13;
     var pts=pointsFromHanFu(han,fu,dealer,tsumo);
     return {han:han,fu:fu,yaku:yaku,yakuman:!!yakuman,countedYakuman:counted,
-      doraHan:doraHan,uraHan:uraHan,points:pts,total:pts.total,label:pts.label};
+      doraHan:doraHan,uraHan:uraHan,akaHan:akaHan,points:pts,total:pts.total,label:pts.label};
   }
   /* 全牌の性質 */
   var tanyao=true,suits={},honor=false,allHonor=true,allTerm=true,ryuui=true;
@@ -841,7 +902,7 @@ function evaluateWin(c,opts){
     if(opts.chankan&&!tsumo)y.push({name:"槍槓",han:1});
     if(opts.haitei&&tsumo)y.push({name:"海底摸月",han:1});
     if(opts.houtei&&!tsumo)y.push({name:"河底撈魚",han:1});
-    if(tanyao)y.push({name:"断么九",han:1});
+    if(tanyao&&(menzen||opts.kuitan!==false))y.push({name:"断么九",han:1});
     if(nSuits===1&&honor)y.push({name:"混一色",han:menzen?3:2});
     if(nSuits===1&&!honor)y.push({name:"清一色",han:menzen?6:5});
     return y;
@@ -1007,27 +1068,58 @@ function toggleRecommend(){
 
 /* ===== 設定（モード・CPU強さ・長さ）とタイトル画面 ===== */
 var SETTINGS_KEY="mahjong3dSettingsV1";
-var SETTINGS={adviceMode:"advice",cpuLevel:"normal",length:"tonpuu"};
+var DEFAULT_RULES={aka:"0",kuitan:"on",doubleRon:"off",tripleRonDraw:"on",
+  tobi:"on",tenpaiRenchan:"on",points:"25000-30000",uma:"5-10"};
+var RULE_CHOICES={aka:["0","1","2"],kuitan:["on","off"],doubleRon:["on","off"],
+  tripleRonDraw:["on","off"],tobi:["on","off"],tenpaiRenchan:["on","off"],
+  points:["25000-30000","30000-30000","25000-25000"],uma:["5-10","10-20","none"]};
+function normalizeRules(r){
+  var out={};
+  Object.keys(DEFAULT_RULES).forEach(function(k){
+    out[k]=(r&&RULE_CHOICES[k].indexOf(String(r[k]))>=0)?String(r[k]):DEFAULT_RULES[k];
+  });
+  return out;
+}
+var SETTINGS={adviceMode:"advice",cpuLevel:"normal",length:"tonpuu",rules:normalizeRules(null)};
 try{
   var _savedSettings=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");
   if(_savedSettings){
     if(_savedSettings.adviceMode==="practice"||_savedSettings.adviceMode==="advice")SETTINGS.adviceMode=_savedSettings.adviceMode;
     if(["weak","normal","strong"].indexOf(_savedSettings.cpuLevel)>=0)SETTINGS.cpuLevel=_savedSettings.cpuLevel;
     if(_savedSettings.length==="hanchan"||_savedSettings.length==="tonpuu")SETTINGS.length=_savedSettings.length;
+    SETTINGS.rules=normalizeRules(_savedSettings.rules);
   }
 }catch(e){}
+function currentRules(){return normalizeRules((typeof G!=="undefined"&&G&&G.rules)||SETTINGS.rules);}
+function rulesSummary(r){
+  r=normalizeRules(r);
+  return "赤ドラ"+(r.aka==="0"?"なし":"各"+r.aka+"枚")+
+    "・喰いタン"+(r.kuitan==="on"?"あり":"なし")+
+    "・ダブロン"+(r.doubleRon==="on"?"あり":"なし")+
+    "・三家和"+(r.tripleRonDraw==="on"?"流局":"流局なし")+
+    "・トビ"+(r.tobi==="on"?"あり":"なし")+
+    "・聴牌連荘"+(r.tenpaiRenchan==="on"?"あり":"なし")+
+    "・"+r.points.replace("-","持ち")+"返し"+
+    "・ウマ"+(r.uma==="none"?"なし":r.uma);
+}
 function saveSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(e){}}
 var REPLAY=null; /* 牌譜振り返り中は {paifu,round,index,savedG,savedPaifu} */
 function adviceVisible(){return !G||G.adviceMode!=="practice"||!!G.over||!!REPLAY;}
 function recVisible(){return SHOW_RECOMMEND&&adviceVisible();}
 function cpuLevelName(l){return l==="weak"?"弱":l==="strong"?"強":"普通";}
 var TITLE_PAUSED=false;
-function titleSelect(kind,value){SETTINGS[kind]=value;saveSettings();applyTitleSelection();}
+function titleSelect(kind,value){
+  if(kind.indexOf("rules.")===0)SETTINGS.rules[kind.slice(6)]=value;
+  else SETTINGS[kind]=value;
+  SETTINGS.rules=normalizeRules(SETTINGS.rules);
+  saveSettings();applyTitleSelection();
+}
 function applyTitleSelection(){
   if(typeof document==="undefined"||!document.querySelectorAll)return;
   Array.prototype.forEach.call(document.querySelectorAll("[data-title-opt]"),function(b){
     var parts=b.getAttribute("data-title-opt").split(":");
-    b.classList.toggle("modeOn",SETTINGS[parts[0]]===parts[1]);
+    var cur=parts[0].indexOf("rules.")===0?SETTINGS.rules[parts[0].slice(6)]:SETTINGS[parts[0]];
+    b.classList.toggle("modeOn",String(cur)===parts[1]);
   });
   var rb=document.getElementById("btnTitleReplay");
   if(rb)rb.disabled=!loadStoredPaifu()&&!(G&&G.over&&G.paifu);
@@ -1523,7 +1615,7 @@ function setMiaiStatus(text,title){
   el.textContent=text;
   if(title)el.title=String(title);else el.removeAttribute("title");
 }
-function mjaiTile(t){if(t<27)return tileName(t);return ["E","S","W","N","P","F","C"][t-27];}
+function mjaiTile(t){if(isAkaTile(t))return "5"+["m","p","s"][t-34]+"r";if(t<27)return tileName(t);return ["E","S","W","N","P","F","C"][t-27];}
 function mjaiPush(ev){
   MIAI.log.push(ev);
   var logLength=MIAI.log.length;
@@ -1618,11 +1710,13 @@ function newGame(mode){
   var rb=document.getElementById("replayBar");
   if(rb)rb.classList.remove("show");
   var startDealer=Math.floor(Math.random()*4); /* 起家ランダム: あなたの席風も東南西北からランダム */
-  G={mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,
-    scores:[25000,25000,25000,25000],round:1,dealer:startDealer,startDealer:startDealer,honba:0,sticks:0,over:false,
+  var rules=normalizeRules(SETTINGS.rules);
+  var startPoints=parseInt(rules.points.split("-")[0],10);
+  G={mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,rules:rules,
+    scores:[startPoints,startPoints,startPoints,startPoints],round:1,dealer:startDealer,startDealer:startDealer,honba:0,sticks:0,over:false,
     matchStats:{rounds:0,wins:0,dealins:0,riichiRounds:0,furoRounds:0,recDecisions:0,recMatches:0},
     reviewStats:emptyReviewStats(),
-    paifu:{date:Date.now(),mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,startDealer:startDealer,rounds:[]},
+    paifu:{date:Date.now(),mode:m,adviceMode:SETTINGS.adviceMode,cpuLevel:SETTINGS.cpuLevel,rules:rules,startDealer:startDealer,rounds:[]},
     lastDiscard:null,
     recordSavedId:null,roundStatsCounted:false};
   MIAI.gen++;MIAI.log=[];miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
@@ -1641,6 +1735,11 @@ function newGame(mode){
 function startRound(){
   var wall=[];
   for(var t=0;t<34;t++)for(var k=0;k<4;k++)wall.push(t);
+  var akaCount=parseInt(currentRules().aka,10)||0;
+  for(var ai=0;ai<3;ai++)for(var ak=0;ak<akaCount;ak++){
+    wall.splice(wall.indexOf([4,13,22][ai]),1);
+    wall.push(34+ai); /* 通常の5を赤5に置き換える */
+  }
   shuffle(wall);
   G.wall=wall;
   G.deadWall=G.wall.splice(0,14); /* 王牌14枚: ドラ表示・裏ドラ・嶺上牌 */
@@ -1650,7 +1749,7 @@ function startRound(){
   G.players=[];
   for(var i=0;i<4;i++){
     G.players.push({name:i===0?"あなた":["Miai B","Miai C","Miai A"][i-1],
-      hand:G.wall.splice(0,13).sort(function(a,b){return a-b;}),
+      hand:G.wall.splice(0,13).sort(tileSort),
       discards:[],discardHistory:[],discardMeta:[],melds:[],forbidden:[],riichi:false,doubleRiichi:false,ippatsu:false,furitenTemp:false,furitenRiichi:false,draws:0,drawn:null,rinshan:false});
   }
   G.turn=G.dealer;
@@ -1669,7 +1768,7 @@ function startRound(){
   logClear();
   mjaiPush({type:"start_kyoku",bakaze:["E","S","W","N"][roundWind()],dora_marker:mjaiTile(G.doraInd),kyoku:roundInWind(),honba:G.honba,kyotaku:G.sticks,oya:G.dealer,scores:G.scores.slice(),
     tehais:G.players.map(function(p,i){return i===0?p.hand.map(mjaiTile):new Array(13).fill("?");})});
-  log(roundLabel()+" 開始（"+(G.mode==="hanchan"?"半荘戦":"東風戦")+"、親: "+G.players[G.dealer].name+"、あなたは"+WINDS[seatWind(0)]+"家、"+G.honba+"本場・供託"+G.sticks+"、ドラ表示: "+tileName(G.doraInd)+"）");
+  log(roundLabel()+" 開始（"+(G.mode==="hanchan"?"半荘戦":"東風戦")+"、"+rulesSummary(G.rules)+"、親: "+G.players[G.dealer].name+"、あなたは"+WINDS[seatWind(0)]+"家、"+G.honba+"本場・供託"+G.sticks+"、ドラ表示: "+tileName(G.doraInd)+"）");
   paifuStartRound();
   render();
   schedule(drawPhase,500);
@@ -1691,8 +1790,10 @@ function resultFor(i,winTile,tsumo,rinshan,extra){
     seatWind:seatWind(i),roundWind:roundWind(),dealer:i===G.dealer,
     dora:doraIndicators().map(doraFromIndicator),
     uraDora:uraIndicators().map(doraFromIndicator),
+    akaHan:p.hand.concat(meldTiles(p),[winTile]).filter(isAkaTile).length,
+    kuitan:currentRules().kuitan==="on",
     concealed:countsOf(p.hand.concat([winTile])),melds:p.melds,
-    winTile:winTile,rinshan:!!rinshan,
+    winTile:baseTile(winTile),rinshan:!!rinshan,
     haitei:!!(tsumo&&!rinshan&&G.wall.length===0),
     houtei:!!extra.houtei,chankan:!!extra.chankan,
     firstDraw:!!(tsumo&&p.draws===1&&!G.anyCall)});
@@ -1735,7 +1836,7 @@ function tenpaiInfoHtml(selectedTile){
   var p=G.players[0];
   if(p.drawn===null||p.riichi)return "";
   var tiles=p.hand.concat([p.drawn]);
-  if(tiles.indexOf(selectedTile)<0||p.forbidden.indexOf(selectedTile)>=0)return "";
+  if(tiles.indexOf(selectedTile)<0||p.forbidden.indexOf(baseTile(selectedTile))>=0)return "";
   var rest=tiles.slice();rest.splice(rest.indexOf(selectedTile),1);
   if(shanten(countsOf(rest),p.melds.length)!==0)return "";
   var vis=visibleCounts();
@@ -1746,7 +1847,7 @@ function tenpaiInfoHtml(selectedTile){
   var waits=waitsForCounts(countsOf(rest),p.melds.length);
   var total=waits.reduce(function(a,t){return a+remainOf(t);},0);
   var furiten=waits.some(function(t){
-    return t===selectedTile||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
+    return t===baseTile(selectedTile)||(p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===t;});
   })?" ※フリテン（待ちが自分の河にある）":"";
   var advice=null;try{advice=riichiAdvice(selectedTile);}catch(e){advice=null;}
   if(!advice&&canRiichiNow()&&recVisible())advice={choice:"riichi",text:"リーチ推奨：待ち"+total+"枚でテンパイ"};
@@ -1760,7 +1861,7 @@ function isFuriten(i){
   var p=G.players[i];
   if(p.furitenRiichi||p.furitenTemp)return true;
   var waits=waitsFor(i);
-  return waits.some(function(t){return (p.discardHistory||p.discards||[]).indexOf(t)>=0;});
+  return waits.some(function(t){return (p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===t;});});
 }
 function canWin(i,winTile,tsumo,rinshan,extra){
   var p=G.players[i];
@@ -1777,7 +1878,7 @@ function canRiichiNow(){
   if(G.riichiArmed)return true;
   var tiles=p.hand.concat([p.drawn]),seen={};
   return tiles.some(function(t){
-    if(seen[t]||p.forbidden.indexOf(t)>=0)return false;
+    if(seen[t]||p.forbidden.indexOf(baseTile(t))>=0)return false;
     seen[t]=1;
     var rest=tiles.slice();rest.splice(rest.indexOf(t),1);
     return shanten(countsOf(rest),p.melds.length)===0;
@@ -1813,7 +1914,7 @@ function riichiAdvice(selectedTile){
   var vis=visibleCounts();
   var doraTiles=doraIndicators().map(doraFromIndicator);
   tiles.forEach(function(t){
-    if(seen[t]||p.forbidden.indexOf(t)>=0)return;
+    if(seen[t]||p.forbidden.indexOf(baseTile(t))>=0)return;
     seen[t]=1;
     var rest=tiles.slice();rest.splice(rest.indexOf(t),1);
     if(shanten(countsOf(rest),p.melds.length)!==0)return;
@@ -1822,7 +1923,7 @@ function riichiAdvice(selectedTile){
       return a+Math.max(0,4-vis[w]-(w===t?1:0));
     },0);
     var doraCount=rest.concat(meldTiles(p)).filter(function(x){
-      return doraTiles.indexOf(x)>=0;
+      return doraTiles.indexOf(baseTile(x))>=0||isAkaTile(x);
     }).length;
     /* ダマのロン役・翻数（待ちごとに評価し最大を取る。ツモは門前ツモで常に役あり） */
     var damaHan=0,damaYaku=[],yakuWaits=0;
@@ -1830,11 +1931,13 @@ function riichiAdvice(selectedTile){
       var c=countsOf(rest.concat(meldTiles(p),[w]));
       var res=evaluateWin(c,{tsumo:false,riichi:false,
         seatWind:seatWind(0),roundWind:roundWind(),dealer:G.dealer===0,
-        dora:doraTiles,concealed:countsOf(rest.concat([w])),melds:p.melds,winTile:w});
+        dora:doraTiles,akaHan:rest.concat(meldTiles(p)).filter(isAkaTile).length,
+        kuitan:currentRules().kuitan==="on",
+        concealed:countsOf(rest.concat([w])),melds:p.melds,winTile:w});
       if(res){yakuWaits++;if(res.han>damaHan){damaHan=res.han;damaYaku=res.yaku;}}
     });
     var furiten=waits.some(function(w){
-      return w===t||(p.discardHistory||p.discards||[]).indexOf(w)>=0;
+      return w===baseTile(t)||(p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===w;});
     });
     options.push({tile:t,waits:waits,waitTotal:waitTotal,doraCount:doraCount,
       damaHan:damaHan,damaYaku:damaYaku,yakuWaits:yakuWaits,furiten:furiten});
@@ -1930,11 +2033,11 @@ function setActionButton(id,show){
 function visibleCounts(){
   var v=new Array(34).fill(0);
   G.players.forEach(function(p){
-    p.discards.forEach(function(t){v[t]++;});
-    meldTiles(p).forEach(function(t){v[t]++;});
+    p.discards.forEach(function(t){v[baseTile(t)]++;});
+    meldTiles(p).forEach(function(t){v[baseTile(t)]++;});
   });
-  G.players[0].hand.forEach(function(t){v[t]++;});
-  if(G.players[0].drawn!==null)v[G.players[0].drawn]++;
+  G.players[0].hand.forEach(function(t){v[baseTile(t)]++;});
+  if(G.players[0].drawn!==null)v[baseTile(G.players[0].drawn)]++;
   doraIndicators().forEach(function(t){v[t]++;});
   return v;
 }
@@ -1986,23 +2089,24 @@ function updateCandidates(){
 function cpuVisibleCounts(i){
   var v=new Array(34).fill(0);
   G.players.forEach(function(p){
-    p.discards.forEach(function(t){v[t]++;});
-    meldTiles(p).forEach(function(t){v[t]++;});
+    p.discards.forEach(function(t){v[baseTile(t)]++;});
+    meldTiles(p).forEach(function(t){v[baseTile(t)]++;});
   });
   var p=G.players[i];
-  p.hand.forEach(function(t){v[t]++;});
-  if(p.drawn!==null)v[p.drawn]++;
+  p.hand.forEach(function(t){v[baseTile(t)]++;});
+  if(p.drawn!==null)v[baseTile(p.drawn)]++;
   doraIndicators().forEach(function(t){v[t]++;});
   return v;
 }
 /* リーチ者に対する危険度（0=現物で安全、大きいほど危険）。強CPUの防御用 */
 function cpuDanger(tile,opp,visible){
-  if(opp.discardHistory.indexOf(tile)>=0)return 0;
+  tile=baseTile(tile);
+  if(opp.discardHistory.some(function(x){return baseTile(x)===tile;}))return 0;
   if(tile>=27)return visible[tile]>=3?1:visible[tile]===2?2:5;
   var r=tile%9,suit=Math.floor(tile/9),suji=false;
   [-3,3].forEach(function(d){
     var rr=r+d;
-    if(rr>=0&&rr<9&&opp.discardHistory.indexOf(suit*9+rr)>=0)suji=true;
+    if(rr>=0&&rr<9&&opp.discardHistory.some(function(x){return baseTile(x)===suit*9+rr;}))suji=true;
   });
   if(suji)return 2;
   if(r===0||r===8)return 3;
@@ -2023,8 +2127,8 @@ function cpuChooseDiscard(i){
   if(level==="weak"){
     /* 弱: 合法な打牌からランダム寄り、防御なし */
     var legal=[];
-    p.hand.forEach(function(t,idx){if(p.forbidden.indexOf(t)<0)legal.push(idx);});
-    if(p.drawn!==null&&p.forbidden.indexOf(p.drawn)<0)legal.push("drawn");
+    p.hand.forEach(function(t,idx){if(p.forbidden.indexOf(baseTile(t))<0)legal.push(idx);});
+    if(p.drawn!==null&&p.forbidden.indexOf(baseTile(p.drawn))<0)legal.push("drawn");
     if(!legal.length)legal=["drawn"];
     return legal[Math.floor(Math.random()*legal.length)];
   }
@@ -2061,7 +2165,7 @@ function cpuChooseDiscard(i){
     pool=cands.filter(function(cd){
       return cd.rankShanten===cands[0].rankShanten&&cd.ukeire===cands[0].ukeire;
     }).sort(function(a,b){
-      return (doraTiles.indexOf(a.tile)>=0?1:0)-(doraTiles.indexOf(b.tile)>=0?1:0);
+      return ((doraTiles.indexOf(baseTile(a.tile))>=0||isAkaTile(a.tile))?1:0)-((doraTiles.indexOf(baseTile(b.tile))>=0||isAkaTile(b.tile))?1:0);
     });
     return cpuSelFor(i,pool[0].tile);
   }
@@ -2069,7 +2173,7 @@ function cpuChooseDiscard(i){
   var pool2=cands;
   if(riichiOpp.length){
     var safe2=cands.filter(function(cd){
-      return riichiOpp.every(function(q){return q.discardHistory.indexOf(cd.tile)>=0;});
+      return riichiOpp.every(function(q){return q.discardHistory.some(function(x){return baseTile(x)===baseTile(cd.tile);});});
     });
     if(safe2.length)pool2=safe2;
   }
@@ -2106,7 +2210,7 @@ function doDiscard(i,sel){
   var p=G.players[i],tile;
   var wasRiichiPending=!!p.riichiPending;
   if(sel==="drawn"){tile=p.drawn;}
-  else if(p.drawn!==null){tile=p.hand[sel];p.hand[sel]=p.drawn;p.hand.sort(function(a,b){return a-b;});}
+  else if(p.drawn!==null){tile=p.hand[sel];p.hand[sel]=p.drawn;p.hand.sort(tileSort);}
   else{tile=p.hand.splice(sel,1)[0];}
   p.drawn=null;p.rinshan=false;p.forbidden=[];
   if(G.lastCall&&G.lastCall.player===i)G.lastCall=null;
@@ -2125,18 +2229,32 @@ function doDiscard(i,sel){
   return tile;
 }
 /* ===== 鳴き（ポン・チー・カン） ===== */
+function pickTiles(hand,baseTiles){
+  /* 鳴きで使う実牌を選ぶ。赤5はなるべく手元に残し、通常牌から使う */
+  var pool=hand.slice(),use=[];
+  for(var k=0;k<baseTiles.length;k++){
+    var idx=-1;
+    for(var j=0;j<pool.length;j++)if(pool[j]===baseTiles[k]){idx=j;break;}
+    if(idx<0)for(var j2=0;j2<pool.length;j2++)if(baseTile(pool[j2])===baseTiles[k]){idx=j2;break;}
+    if(idx<0)return null;
+    use.push(pool.splice(idx,1)[0]);
+  }
+  return use;
+}
 function callOptionsFor(i,discarder,tile){
   var p=G.players[i],opts=[];
   if(i===discarder||p.riichi)return opts;
-  var c=countsOf(p.hand);
-  if(c[tile]>=3&&G.kanCount<4)opts.push({kind:"kan",use:[tile,tile,tile]});
-  if(c[tile]>=2)opts.push({kind:"pon",use:[tile,tile]});
-  if(i===(discarder+1)%4&&tile<27){
-    var r=tile%9,base=tile-r;
+  var bt=baseTile(tile),c=countsOf(p.hand),use;
+  if(c[bt]>=3&&G.kanCount<4&&(use=pickTiles(p.hand,[bt,bt,bt])))opts.push({kind:"kan",use:use});
+  if(c[bt]>=2&&(use=pickTiles(p.hand,[bt,bt])))opts.push({kind:"pon",use:use});
+  if(i===(discarder+1)%4&&bt<27){
+    var r=bt%9,base=bt-r;
     [[-2,-1],[-1,1],[1,2]].forEach(function(d){
       var a=r+d[0],b=r+d[1];
-      if(a>=0&&b<9&&c[base+a]>0&&c[base+b]>0)
-        opts.push({kind:"chi",use:[base+a,base+b]});
+      if(a>=0&&b<9&&c[base+a]>0&&c[base+b]>0){
+        var u=pickTiles(p.hand,[base+a,base+b]);
+        if(u)opts.push({kind:"chi",use:u});
+      }
     });
   }
   return opts;
@@ -2148,7 +2266,11 @@ function ownKanOptions(i){
   var c=countsOf(tiles);
   for(var t=0;t<34;t++)if(c[t]===4)opts.push({kind:"ankan",tile:t});
   p.melds.forEach(function(m){
-    if(m.type==="pon"&&c[m.tiles[0]]>=1)opts.push({kind:"kakan",tile:m.tiles[0]});
+    if(m.type==="pon"&&c[baseTile(m.tiles[0])]>=1){
+      var add=tiles.filter(function(x){return baseTile(x)===baseTile(m.tiles[0]);})
+        .sort(function(a,b){return (isAkaTile(a)?1:0)-(isAkaTile(b)?1:0);})[0];
+      opts.push({kind:"kakan",tile:add});
+    }
   });
   return opts;
 }
@@ -2159,7 +2281,8 @@ function yakuProspect(i,extraMeldTiles){
   var c=countsOf(all);
   if([31,32,33,27+seatWind(i),27+roundWind()].some(function(t){return c[t]>=3;}))return true;
   var suits={},honor=false,termHonor=0;
-  all.forEach(function(t){
+  all.forEach(function(t0){
+    var t=baseTile(t0);
     if(t>=27){honor=true;termHonor++;}
     else{suits[Math.floor(t/9)]=1;if(t%9===0||t%9===8)termHonor++;}
   });
@@ -2180,10 +2303,10 @@ function cpuWantsCall(i,discarder,tile,opts){
     var rest=p.hand.slice();
     opt.use.forEach(function(t){rest.splice(rest.indexOf(t),1);});
     var cands=discardCandidates(rest,countsOf(rest),p.melds.length+1,
-      opt.kind==="pon"?[tile]:opt.kind==="chi"?chiForbidden(tile,opt.use):[]);
+      opt.kind==="pon"?[baseTile(tile)]:opt.kind==="chi"?chiForbidden(baseTile(tile),opt.use.map(baseTile)):[]);
     if(!cands.length)return;
     var after=cands[0].shanten;
-    var yakuhaiPon=opt.kind!=="chi"&&isYakuhaiTile(tile,{seatWind:seatWind(i),roundWind:roundWind()});
+    var yakuhaiPon=opt.kind!=="chi"&&isYakuhaiTile(baseTile(tile),{seatWind:seatWind(i),roundWind:roundWind()});
     var prospect=yakuProspect(i,[tile]);
     var want=false;
     if(opt.kind==="kan"){
@@ -2271,12 +2394,12 @@ function heuristicCallAdvice(pc){
   opts.forEach(function(opt){
     var rest=p.hand.slice();
     opt.use.forEach(function(t){rest.splice(rest.indexOf(t),1);});
-    var forbidden=opt.kind==="pon"||opt.kind==="kan"?[tile]:chiForbidden(tile,opt.use);
+    var forbidden=opt.kind==="pon"||opt.kind==="kan"?[baseTile(tile)]:chiForbidden(baseTile(tile),opt.use.map(baseTile));
     var cands=discardCandidates(rest,visibleCounts(),p.melds.length+1,forbidden);
     var after=cands.length?cands[0].shanten:cur;
     var ukeire=cands.length?cands[0].ukeire:0;
-    var yakuhai=opt.kind!=="chi"&&isYakuhaiTile(tile,{seatWind:seatWind(0),roundWind:roundWind()});
-    var doraCount=opt.use.concat([tile]).filter(function(t){return doraTiles.indexOf(t)>=0;}).length;
+    var yakuhai=opt.kind!=="chi"&&isYakuhaiTile(baseTile(tile),{seatWind:seatWind(0),roundWind:roundWind()});
+    var doraCount=opt.use.concat([tile]).filter(function(t){return doraTiles.indexOf(baseTile(t))>=0||isAkaTile(t);}).length;
     var prospect=yakuhai||yakuProspect(0,[tile]);
     var score=(cur-after)*3+(after===0?3:after===1?1.2:0)+Math.min(ukeire,24)/24*0.8;
     if(yakuhai)score+=2.8;
@@ -2335,10 +2458,10 @@ function executeCall(i,discarder,tile,opt){
   var di=dp.discards.lastIndexOf(tile);
   if(di>=0){dp.discards.splice(di,1);if(dp.discardMeta)dp.discardMeta.splice(di,1);}
   var type=opt.kind==="kan"?"minkan":opt.kind;
-  var meldTilesArr=opt.use.concat([tile]).sort(function(a,b){return a-b;});
+  var meldTilesArr=opt.use.concat([tile]).sort(tileSort);
   var meldIndex=p.melds.length;
   p.melds.push({type:type,tiles:meldTilesArr,calledTile:tile,from:discarder,open:true});
-  p.hand.sort(function(a,b){return a-b;});
+  p.hand.sort(tileSort);
   var label=opt.kind==="kan"?"カン":opt.kind==="pon"?"ポン":"チー";
   G.lastCall={player:i,discarder:discarder,tile:tile,kind:opt.kind,label:label,meldIndex:meldIndex};
   log(p.name+" "+label+"！（"+dp.name+"の"+tileName(tile)+"）");
@@ -2347,11 +2470,11 @@ function executeCall(i,discarder,tile,opt){
   paifuEvent("call",p.name+" "+label+"（"+dp.name+"の"+tileName(tile)+"）",callDec);
   if(opt.kind==="pon"){
     mjaiPush({type:"pon",actor:i,target:discarder,pai:mjaiTile(tile),consumed:opt.use.map(mjaiTile)});
-    p.forbidden=[tile];
+    p.forbidden=[baseTile(tile)];
     discardPhase(i);
   }else if(opt.kind==="chi"){
     mjaiPush({type:"chi",actor:i,target:discarder,pai:mjaiTile(tile),consumed:opt.use.map(mjaiTile)});
-    p.forbidden=chiForbidden(tile,opt.use);
+    p.forbidden=chiForbidden(baseTile(tile),opt.use.map(baseTile));
     discardPhase(i);
   }else{
     mjaiPush({type:"daiminkan",actor:i,target:discarder,pai:mjaiTile(tile),consumed:opt.use.map(mjaiTile)});
@@ -2414,14 +2537,22 @@ function executeOwnKan(i,opt){
     var order=[1,2,3].map(function(k){return (i+k)%4;});
     var ronners=order.filter(function(j){return canWin(j,tile,false,false,{chankan:true});});
     if(ronners.length){
-      if(ronners[0]===0){
+      if(ronners.length>=3&&currentRules().tripleRonDraw==="on"){
+        schedule(function(){declareTripleRonDraw(i,tile);},700);return;
+      }
+      if(ronners.indexOf(0)>=0){
         G.phase="callDecision";
-        G.pendingCall={discarder:i,tile:tile,options:[{kind:"ron"}],ronOthers:ronners.slice(1),
+        G.pendingCall={discarder:i,tile:tile,options:[{kind:"ron"}],
+          ronOthers:ronners.filter(function(j){return j!==0;}),
           cpuPonKan:null,cpuChi:null,chankan:opt};
         setStatus("槍槓ロンできます！");
         render();return;
       }
-      schedule(function(){declareRon(ronners[0],i,tile,{chankan:true});},700);return;
+      var chankanWinners=currentRules().doubleRon==="on"?ronners:[ronners[0]];
+      schedule(function(){
+        if(chankanWinners.length>1)declareMultipleRon(chankanWinners,i,tile,{chankan:true});
+        else declareRon(chankanWinners[0],i,tile,{chankan:true});
+      },700);return;
     }
   }
   doOwnKan(i,opt);
@@ -2432,17 +2563,20 @@ function doOwnKan(i,opt){
   var p=G.players[i],tile=opt.tile,meldIndex=p.melds.length;
   var tiles=p.hand.concat(p.drawn!==null?[p.drawn]:[]);
   if(opt.kind==="ankan"){
-    tiles=tiles.filter(function(t){return t!==tile;});
-    p.melds.push({type:"ankan",tiles:[tile,tile,tile,tile],calledTile:null,from:null,open:false});
-    mjaiPush({type:"ankan",actor:i,consumed:[tile,tile,tile,tile].map(mjaiTile)});
+    var kanTiles=tiles.filter(function(t){return baseTile(t)===baseTile(tile);});
+    tiles=tiles.filter(function(t){return baseTile(t)!==baseTile(tile);});
+    p.melds.push({type:"ankan",tiles:kanTiles,calledTile:null,from:null,open:false});
+    mjaiPush({type:"ankan",actor:i,consumed:kanTiles.map(mjaiTile)});
   }else{
     tiles.splice(tiles.indexOf(tile),1);
     p.melds.forEach(function(m,mi){
-      if(m.type==="pon"&&m.tiles[0]===tile){m.type="kakan";m.tiles=[tile,tile,tile,tile];meldIndex=mi;}
+      if(m.type==="pon"&&baseTile(m.tiles[0])===baseTile(tile)){
+        m.type="kakan";m.tiles=m.tiles.concat([tile]).sort(tileSort);meldIndex=mi;
+      }
     });
     mjaiPush({type:"kakan",actor:i,pai:mjaiTile(tile),consumed:[tile,tile,tile].map(mjaiTile)});
   }
-  p.hand=tiles.sort(function(a,b){return a-b;});
+  p.hand=tiles.sort(tileSort);
   p.drawn=null;
   G.kanCount++;
   var kanLabel=opt.kind==="ankan"?"暗カン":"加カン";
@@ -2460,7 +2594,7 @@ function cpuMaybeKan(i){
   var p=G.players[i];
   var cur=shanten(countsOf(p.hand.concat(p.drawn!==null?[p.drawn]:[])),p.melds.length);
   var opt=opts[0];
-  var yakuhai=isYakuhaiTile(opt.tile,{seatWind:seatWind(i),roundWind:roundWind()});
+  var yakuhai=isYakuhaiTile(baseTile(opt.tile),{seatWind:seatWind(i),roundWind:roundWind()});
   var kanProb=(G.cpuLevel==="weak")?0.15:(G.cpuLevel==="strong")?0.9:0.75;
   if(cur<=1||yakuhai||opt.kind==="ankan"){
     if(Math.random()<kanProb){executeOwnKan(i,opt);return true;}
@@ -2480,14 +2614,27 @@ function playerCall(idx){
   pushUndo(opt.kind==="ron"?"ロン":opt.kind==="pon"?"ポン":opt.kind==="chi"?"チー":"カン");
   G.pendingCall=null;
   if(opt.kind==="ron"){
-    declareRon(0,pc.discarder,pc.tile,pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
+    var ronExtra=pc.chankan?{chankan:true}:{houtei:G.wall.length===0};
+    if(currentRules().doubleRon==="on"&&pc.ronOthers&&pc.ronOthers.length){
+      /* 頭ハネ順（放銃者から近い順）に並べ直す */
+      var allWinners=[0].concat(pc.ronOthers).sort(function(a,b){
+        return ((a-pc.discarder+4)%4)-((b-pc.discarder+4)%4);
+      });
+      declareMultipleRon(allWinners,pc.discarder,pc.tile,ronExtra);
+    }else declareRon(0,pc.discarder,pc.tile,ronExtra);
     return;
   }
   if(pc.options.some(function(o){return o.kind==="ron";}))markPassedRon();
   if(pc.ronOthers&&pc.ronOthers.length){
     /* ロンはポン・チーより優先 */
     G.phase="busy";render();
-    schedule(function(){declareRon(pc.ronOthers[0],pc.discarder,pc.tile,{houtei:G.wall.length===0});},600);
+    var callWinners=currentRules().doubleRon==="on"?pc.ronOthers:[pc.ronOthers[0]];
+    schedule(function(){
+      if(callWinners.length>1)declareMultipleRon(callWinners,pc.discarder,pc.tile,
+        pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
+      else declareRon(callWinners[0],pc.discarder,pc.tile,
+        pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
+    },600);
     return;
   }
   executeCall(0,pc.discarder,pc.tile,opt);
@@ -2521,16 +2668,27 @@ function afterDiscard(discarder,tile){
     }
   }
   if(ronners.length){
-    if(ronners[0]===0){
+    var rules=currentRules();
+    if(ronners.length>=3&&rules.tripleRonDraw==="on"){
+      G.phase="busy";render();
+      schedule(function(){declareTripleRonDraw(discarder,tile);},700);
+      return;
+    }
+    if(ronners.indexOf(0)>=0){
       G.phase="callDecision";
       G.pendingCall={discarder:discarder,tile:tile,
         options:[{kind:"ron"}].concat(playerOpts),
-        ronOthers:ronners.slice(1),cpuPonKan:cpuPonKan,cpuChi:cpuChi};
+        ronOthers:ronners.filter(function(i){return i!==0;}),
+        cpuPonKan:cpuPonKan,cpuChi:cpuChi};
       setStatus("ロンできます！");
       render();return;
     }
     G.phase="busy";
-    schedule(function(){declareRon(ronners[0],discarder,tile,{houtei:G.wall.length===0});},700);
+    var winners=rules.doubleRon==="on"?ronners:[ronners[0]];
+    schedule(function(){
+      if(winners.length>1)declareMultipleRon(winners,discarder,tile,{houtei:G.wall.length===0});
+      else declareRon(winners[0],discarder,tile,{houtei:G.wall.length===0});
+    },700);
     return;
   }
   if(playerOpts.length){
@@ -2565,7 +2723,7 @@ function playerDiscard(sel){
   if(REPLAY||G.phase!=="playerTurn")return;
   var p=G.players[0];
   var cutCheck=(sel==="drawn")?p.drawn:p.hand[sel];
-  if(p.forbidden.indexOf(cutCheck)>=0){
+  if(p.forbidden.indexOf(baseTile(cutCheck))>=0){
     setStatus(tileName(cutCheck)+" は食い替えになるので切れません。");
     return;
   }
@@ -2627,7 +2785,13 @@ function playerPass(){
   if(pc.options.some(function(o){return o.kind==="ron";}))markPassedRon();
   if(pc.ronOthers&&pc.ronOthers.length){
     G.phase="busy";render();
-    schedule(function(){declareRon(pc.ronOthers[0],pc.discarder,pc.tile,{houtei:G.wall.length===0});},600);
+    var passWinners=currentRules().doubleRon==="on"?pc.ronOthers:[pc.ronOthers[0]];
+    schedule(function(){
+      if(passWinners.length>1)declareMultipleRon(passWinners,pc.discarder,pc.tile,
+        pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
+      else declareRon(passWinners[0],pc.discarder,pc.tile,
+        pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
+    },600);
   }else if(pc.chankan){
     doOwnKan(pc.discarder,pc.chankan);
   }else if(pc.cpuPonKan){
@@ -2663,6 +2827,7 @@ function captureWinResult(base,winner,res,tsumo,discarder,winTile,total){
   var p=G.players[winner];
   var yaku=res.yaku.map(function(y){return {name:y.name,han:y.han};});
   if(res.doraHan)yaku.push({name:"ドラ",han:res.doraHan});
+  if(res.akaHan)yaku.push({name:"赤ドラ",han:res.akaHan});
   if(res.uraHan)yaku.push({name:"裏ドラ",han:res.uraHan});
   if(res.countedYakuman)yaku.push({name:"数え役満",han:0});
   G.roundResult=Object.assign(base,{
@@ -2674,7 +2839,7 @@ function captureWinResult(base,winner,res,tsumo,discarder,winTile,total){
     riichi:!!p.riichi,yaku:yaku,fu:res.fu,han:res.han,
     yakuman:!!res.yakuman,countedYakuman:!!res.countedYakuman,
     label:res.label||"",total:total,
-    doraHan:res.doraHan||0,uraHan:res.uraHan||0});
+    doraHan:res.doraHan||0,uraHan:res.uraHan||0,akaHan:res.akaHan||0});
 }
 function settleWin(winner,res,tsumo,discarder){
   var pts=res.points;
@@ -2697,6 +2862,7 @@ function settleWin(winner,res,tsumo,discarder){
 function winLogText(res,total){
   var yakuText=res.yaku.map(function(y){return y.name+(res.yakuman?"":" "+y.han+"翻");}).join("・");
   if(res.doraHan)yakuText+="・ドラ "+res.doraHan+"翻";
+  if(res.akaHan)yakuText+="・赤ドラ "+res.akaHan+"翻";
   if(res.uraHan)yakuText+="・裏ドラ "+res.uraHan+"翻（表示 "+uraIndicators().map(tileName).join(" ")+"）";
   if(res.countedYakuman)yakuText+="・数え役満";
   return yakuText+" ＝ "+(res.yakuman?"役満":res.fu+"符"+res.han+"翻")+
@@ -2727,6 +2893,58 @@ function declareRon(i,discarder,tile,extra){
   log(p.name+" ロン和了！（放銃: "+G.players[discarder].name+"）"+winLogText(res,total));
   endRound(i===G.dealer,{winner:i,discarder:discarder});
 }
+function declareMultipleRon(winners,discarder,tile,extra){
+  /* ダブロン／トリロン: 放銃者が全員分を支払い、本場・供託は頭ハネ
+     （放銃者から最も近い和了者）が取る */
+  var results=winners.map(function(i){
+    return {winner:i,res:resultFor(i,tile,false,false,extra)};
+  }).filter(function(x){return x.res;});
+  if(!results.length)return;
+  if(results.length===1){declareRon(results[0].winner,discarder,tile,extra);return;}
+  results.forEach(function(x){
+    mjaiPush({type:"hora",actor:x.winner,target:discarder,pai:mjaiTile(tile)});
+  });
+  mjaiPush({type:"end_kyoku"});
+  var resultBase=roundResultBase("ron");
+  var honba=G.honba,sticks=G.sticks,totals={};
+  results.forEach(function(x,k){
+    var pay=x.res.points.ronPay+(k===0?honba*300:0);
+    G.scores[discarder]-=pay;
+    G.scores[x.winner]+=pay+(k===0?sticks*1000:0);
+    totals[x.winner]=pay+(k===0?sticks*1000:0);
+  });
+  G.sticks=0;
+  var head=results[0];
+  captureWinResult(resultBase,head.winner,head.res,false,discarder,tile,totals[head.winner]);
+  G.roundResult.winners=results.map(function(x){
+    return {winner:x.winner,total:totals[x.winner],han:x.res.han,fu:x.res.fu,
+      yaku:x.res.yaku.map(function(y){return {name:y.name,han:y.han};})
+        .concat(x.res.doraHan?[{name:"ドラ",han:x.res.doraHan}]:[])
+        .concat(x.res.akaHan?[{name:"赤ドラ",han:x.res.akaHan}]:[])
+        .concat(x.res.uraHan?[{name:"裏ドラ",han:x.res.uraHan}]:[]),
+      label:x.res.label||"",yakuman:!!x.res.yakuman,
+      countedYakuman:!!x.res.countedYakuman,
+      hand:G.players[x.winner].hand.slice(),
+      melds:(G.players[x.winner].melds||[]).map(function(m){
+        return {type:m.type,tiles:m.tiles.slice(),open:!!m.open};
+      })};
+  });
+  G.winFx={player:head.winner,kind:"ロン！",discarder:discarder};
+  confetti();playTsumoSound();
+  results.forEach(function(x){
+    log(G.players[x.winner].name+" ロン和了！（放銃: "+G.players[discarder].name+"）"+
+      winLogText(x.res,totals[x.winner]));
+  });
+  endRound(results.some(function(x){return x.winner===G.dealer;}),
+    {winner:head.winner,winners:results.map(function(x){return x.winner;}),discarder:discarder});
+}
+function declareTripleRonDraw(discarder,tile){
+  mjaiPush({type:"ryukyoku"});mjaiPush({type:"end_kyoku"});
+  G.roundResult=Object.assign(roundResultBase("draw"),
+    {tenpai:[false,false,false,false],tripleRon:true});
+  log("三家和で流局（"+G.players[discarder].name+"の"+tileName(tile)+"に3人がロン）");
+  endRound(false,{draw:true,dealerTenpai:false,tripleRon:true});
+}
 function exhaustiveDraw(){
   mjaiPush({type:"ryukyoku"});mjaiPush({type:"end_kyoku"});
   var tenpai=G.players.map(function(p){return shanten(countsOf(p.hand),p.melds.length)===0;});
@@ -2738,15 +2956,21 @@ function exhaustiveDraw(){
       G.scores[i]+=tenpai[i]?3000/n:-3000/(4-n);
     });
   }
-  endRound(tenpai[G.dealer],{draw:true,dealerTenpai:tenpai[G.dealer]});
+  endRound(tenpai[G.dealer]&&currentRules().tenpaiRenchan==="on",{draw:true,dealerTenpai:tenpai[G.dealer]});
 }
 function finalStandings(){
-  /* 同点は起家優先。ウマ5-10（+10/+5/-5/-10）、オカは25000持ち30000返しの20000点をトップへ */
-  var uma=[10,5,-5,-10];
+  /* 同点は起家優先。ウマ・オカはルール設定に従う
+     （オカ＝（返し点−持ち点）×4をトップへ） */
+  var rules=currentRules();
+  var uma=rules.uma==="10-20"?[20,10,-10,-20]
+    :rules.uma==="none"?[0,0,0,0]:[10,5,-5,-10];
+  var startPoints=parseInt(rules.points.split("-")[0],10);
+  var returnPoints=parseInt(rules.points.split("-")[1],10);
+  var oka=(returnPoints-startPoints)*4/1000;
   var rank=[0,1,2,3].sort(function(a,b){return G.scores[b]-G.scores[a]||startOrder(a)-startOrder(b);});
   return rank.map(function(i,k){
     return {player:i,rank:k+1,score:G.scores[i],
-      pt:(G.scores[i]-30000)/1000+uma[k]+(k===0?20:0)};
+      pt:(G.scores[i]-returnPoints)/1000+uma[k]+(k===0?oka:0)};
   });
 }
 function endRound(dealerRenchan,opts){
@@ -2771,10 +2995,10 @@ function endRound(dealerRenchan,opts){
   var allLast=G.round>=maxRound();
   var extensionLast=G.round>=maxRound()+4;
   var gameEnd=false,reason="",nextLabel="",finalStandingsForResult=null;
-  if(bust){gameEnd=true;reason="トビ終了";}
-  else if(allLast&&topScore>=30000&&!dealerRenchan){gameEnd=true;reason="オーラス終了";}
-  else if(allLast&&topScore>=30000&&dealerTop&&opts.winner===G.dealer){gameEnd=true;reason="上がり止め";}
-  else if(allLast&&topScore>=30000&&dealerTop&&opts.draw&&opts.dealerTenpai){gameEnd=true;reason="聴牌止め";}
+  if(bust&&currentRules().tobi==="on"){gameEnd=true;reason="トビ終了";}
+  else if(allLast&&topScore>=parseInt(currentRules().points.split("-")[1],10)&&!dealerRenchan){gameEnd=true;reason="オーラス終了";}
+  else if(allLast&&topScore>=parseInt(currentRules().points.split("-")[1],10)&&dealerTop&&opts.winner===G.dealer){gameEnd=true;reason="上がり止め";}
+  else if(allLast&&topScore>=parseInt(currentRules().points.split("-")[1],10)&&dealerTop&&opts.draw&&opts.dealerTenpai){gameEnd=true;reason="聴牌止め";}
   else if(extensionLast&&!dealerRenchan){gameEnd=true;reason="延長戦終了";}
   if(gameEnd){
     G.over=true;
@@ -2791,7 +3015,7 @@ function endRound(dealerRenchan,opts){
       return st.rank+"位 "+G.players[st.player].name+" "+st.score.toLocaleString()+
         "点（"+(st.pt>=0?"+":"")+st.pt.toFixed(1)+"pt）";
     }).join(" / "));
-    log("対局終了（"+reason+"）。ウマ5-10・オカ込み最終結果: "+
+    log("対局終了（"+reason+"）。"+rulesSummary(G.rules)+"・最終結果: "+
       standings.map(function(st){
         return st.rank+"位 "+G.players[st.player].name+" "+(st.pt>=0?"+":"")+st.pt.toFixed(1)+"pt";
       }).join(" / "));
@@ -2878,13 +3102,13 @@ function chatRiichiOpps(){
 function chatVisibleCount(tile){
   var n=0;
   G.players.forEach(function(pl){
-    pl.discardHistory.forEach(function(t){if(t===tile)n++;});
-    meldTiles(pl).forEach(function(t){if(t===tile)n++;});
+    pl.discardHistory.forEach(function(t){if(baseTile(t)===baseTile(tile))n++;});
+    meldTiles(pl).forEach(function(t){if(baseTile(t)===baseTile(tile))n++;});
   });
   doraIndicators().forEach(function(t){if(t===tile)n++;});
   var me=G.players[0];
-  me.hand.forEach(function(t){if(t===tile)n++;});
-  if(me.drawn===tile)n++;
+  me.hand.forEach(function(t){if(baseTile(t)===baseTile(tile))n++;});
+  if(me.drawn!==null&&baseTile(me.drawn)===baseTile(tile))n++;
   return n;
 }
 function chatDangerOf(tile){
@@ -2947,7 +3171,8 @@ function chatDangerText(cands){
 function chatDoraCount(){
   var doras=doraIndicators().map(doraFromIndicator),me=G.players[0],n=0;
   me.hand.concat(me.drawn!==null?[me.drawn]:[],meldTiles(me)).forEach(function(t){
-    doras.forEach(function(d){if(t===d)n++;});
+    doras.forEach(function(d){if(baseTile(t)===d)n++;});
+    if(isAkaTile(t))n++;
   });
   return {count:n,doras:doras};
 }
@@ -2955,7 +3180,7 @@ function chatDoraCount(){
    ドラ表示が複数で同じ牌が重なる場合は、その分だけ減る。 */
 function doraRemainingAfterDiscard(tile){
   var dc=chatDoraCount();
-  return dc.count-dc.doras.filter(function(d){return d===tile;}).length;
+  return dc.count-dc.doras.filter(function(d){return d===baseTile(tile);}).length-(isAkaTile(tile)?1:0);
 }
 function chatValueText(best){
   var me=G.players[0],dc=chatDoraCount();
@@ -3536,14 +3761,15 @@ if(document.getElementById("llmProvider"))initLlmSettings();
 
 /* ===== 描画 ===== */
 function isDoraTile(t){
-  return !!(G&&G.players)&&doraIndicators().map(doraFromIndicator).indexOf(t)>=0;
+  return isAkaTile(t)||
+    (!!(G&&G.players)&&doraIndicators().map(doraFromIndicator).indexOf(baseTile(t))>=0);
 }
 function tileHtml(t,small,markDora){
   var f=tileFace(t),name=tileName(t);
   var dora=!!(markDora&&isDoraTile(t));
   return '<span class="tile '+f.cls+(small?" small":"")+(dora?" dora":"")+
     '" role="img" aria-label="'+name+(dora?"（ドラ）":"")+'" title="'+name+(dora?"（ドラ）":"")+'">'+
-    tileSVG(t)+(dora?'<span class="doraBadge">ドラ</span>':"")+"</span>";
+    tileSVG(t)+"</span>";
 }
 function setStatus(s){document.getElementById("status").textContent=s;}
 function log(s){
@@ -3559,7 +3785,7 @@ function render(){
     cScore(2)+cScore(1)+cScore(3)+
     '<div class="cRound">'+roundLabel()+'</div>'+
     '<div class="cSub">'+G.honba+'本場・供託'+G.sticks+'</div>'+
-    '<div class="cSub">ドラ '+doraIndicators().map(function(t){return tileHtml(t,true);}).join("")+'</div>'+
+    '<div class="cSub">'+doraIndicators().map(function(t){return tileHtml(t,true);}).join("")+'</div>'+
     '<div class="cSub">残り '+G.wall.length+'</div>'+
     cScore(0);
   for(var i=0;i<4;i++){
@@ -3587,14 +3813,14 @@ function render(){
         var f=tileFace(t),name=tileName(t);
         html+='<button class="tile '+f.cls+(t===recTile?" rec":"")+(isDoraTile(t)?" dora":"")+'" aria-label="打'+name+'" title="'+name+'" '+
           (G.phase==="playerTurn"?'onclick="playerDiscard('+idx+')"':"disabled")+">"+
-          tileSVG(t)+(isDoraTile(t)?'<span class="doraBadge">ドラ</span>':"")+"</button>";
+          tileSVG(t)+"</button>";
       });
       if(p.drawn===null){
         html+='<span class="tile drawn ghost" aria-hidden="true"></span>';
       }
       if(p.drawn!==null){
         var fd=tileFace(p.drawn),dname=tileName(p.drawn);
-        html+='<button class="tile drawn '+fd.cls+(p.drawn===recTile?" rec":"")+'" aria-label="打'+dname+'" title="'+dname+'" '+
+        html+='<button class="tile drawn '+fd.cls+(p.drawn===recTile?" rec":"")+(isDoraTile(p.drawn)?" dora":"")+'" aria-label="打'+dname+'" title="'+dname+'" '+
           (G.phase==="playerTurn"?'onclick="playerDiscard(\'drawn\')"':"disabled")+">"+
           tileSVG(p.drawn)+"</button>";
       }
@@ -3734,7 +3960,6 @@ function faceTile(t,dim){
    同種のものに水色の枠を出す。ドラ表示牌（DOM）も連動する */
 let hoverTargets=[],hoverTile=null,hoverOwnHand=false; /* あがり牌表示は自家手牌ホバー時だけ */
 const hoverPlateMat=new THREE.MeshBasicMaterial({color:0x00e5ff,toneMapped:false});
-const doraPlateMat=new THREE.MeshBasicMaterial({color:0xffb300,toneMapped:false});
 /* 枠プレート／推奨▼／リーチ棒は毎回作らず共有する（ジオメトリ生成と
    破棄の繰り返しによるGPUメモリの断片化を避ける） */
 const plateGeoCache={};
@@ -3761,15 +3986,15 @@ function syncTenpaiOverlay(th){
   ov.style.display=th?"block":"none";ov.style.visibility=th?"visible":"hidden";ov.style.opacity=th?"1":"0";
 }
 function applyHover(t){
-  hoverTargets.forEach(o=>{if(o.hl)o.hl.visible=(o.tile===t);});
+  hoverTargets.forEach(o=>{if(o.hl)o.hl.visible=(t!==null&&baseTile(o.tile)===baseTile(t));});
   document.querySelectorAll("#doraWall [data-tile]").forEach(el=>{
-    el.classList.toggle("sameTile",t!==null&&+el.getAttribute("data-tile")===t);
+    el.classList.toggle("sameTile",t!==null&&baseTile(+el.getAttribute("data-tile"))===baseTile(t));
   });
   /* 手牌バーは innerHTML を作り直さずクラスだけ切り替える。
      タッチでは mouseenter が click の直前に合成されるため、ここで
      ボタンを差し替えるとタップ先が消えて click が発火せず打牌できない */
   document.querySelectorAll("#mobileHand button[data-tile]").forEach(el=>{
-    el.classList.toggle("sameTile",t!==null&&+el.getAttribute("data-tile")===t);
+    el.classList.toggle("sameTile",t!==null&&baseTile(+el.getAttribute("data-tile"))===baseTile(t));
   });
   /* テンパイ表示を選択中の牌に連動させる。手牌ボタン自体は差し替えないので
      タッチの click（打牌）は消えない */
@@ -3785,24 +4010,57 @@ function applyHover(t){
 window.hoverSameTile=function(t,ownHand){
   hoverTile=t;hoverOwnHand=!!ownHand&&t!==null;applyHover(t);
 };
-/* ドラバッジ（自家手牌用スプライト） */
-let doraBadgeTex=null;
-function doraBadgeSprite(){
-  if(!doraBadgeTex){
-    const cv=document.createElement("canvas");cv.width=256;cv.height=128;
+/* ドラのきらめき（枠も文字も付けず、星の光を牌の周りで明滅させる） */
+let doraSparkTex=null,doraSparkles=[];
+function doraSparkleSprite(scale,phase){
+  if(!doraSparkTex){
+    const cv=document.createElement("canvas");cv.width=128;cv.height=128;
     const cx=cv.getContext("2d");
-    cx.fillStyle="#ffb300";cx.strokeStyle="#7a4d00";cx.lineWidth=10;
-    if(cx.roundRect){cx.beginPath();cx.roundRect(8,12,240,104,52);cx.fill();cx.stroke();}
-    else{cx.fillRect(8,12,240,104);cx.strokeRect(8,12,240,104);}
-    cx.fillStyle="#2a1c00";cx.font="900 84px sans-serif";
-    cx.textAlign="center";cx.textBaseline="middle";cx.fillText("ドラ",128,68);
-    doraBadgeTex=new THREE.CanvasTexture(cv);doraBadgeTex.colorSpace=THREE.SRGBColorSpace;
+    const grad=cx.createRadialGradient(64,64,2,64,64,62);
+    grad.addColorStop(0,"rgba(255,255,255,1)");
+    grad.addColorStop(0.25,"rgba(255,236,160,.95)");
+    grad.addColorStop(0.55,"rgba(255,193,7,.45)");
+    grad.addColorStop(1,"rgba(255,143,0,0)");
+    cx.fillStyle=grad;cx.fillRect(0,0,128,128);
+    cx.fillStyle="rgba(255,255,255,.98)";
+    cx.beginPath();
+    cx.moveTo(64,2);cx.quadraticCurveTo(70,52,126,64);
+    cx.quadraticCurveTo(70,76,64,126);cx.quadraticCurveTo(58,76,2,64);
+    cx.quadraticCurveTo(58,52,64,2);cx.fill();
+    doraSparkTex=new THREE.CanvasTexture(cv);
+    doraSparkTex.colorSpace=THREE.SRGBColorSpace;
   }
-  if(!doraBadgeSprite.mat)
-    doraBadgeSprite.mat=new THREE.SpriteMaterial({map:doraBadgeTex,depthTest:false,transparent:true});
-  const sp=new THREE.Sprite(doraBadgeSprite.mat);
-  sp.scale.set(0.92,0.46,1);sp.renderOrder=5; /* 牌幅1.405に対しバッジ幅0.92、隣の牌間隔1.425とは重ならない */
+  const mat=new THREE.SpriteMaterial({map:doraSparkTex,transparent:true,
+    depthTest:false,depthWrite:false,toneMapped:false});
+  const sp=new THREE.Sprite(mat);
+  sp.scale.set(scale,scale,1);sp.renderOrder=6;
+  sp.userData={baseScale:scale,phase:phase};
+  doraSparkles.push(sp);
   return sp;
+}
+function addDoraSparkles(parent,x,y,z,scale){
+  const offs=[[0.42,0.42],[ -0.42,-0.30],[0.05,0.62]];
+  offs.forEach((o,k)=>{
+    const sp=doraSparkleSprite(scale*(k===2?0.62:0.85),k*2.1+x*1.7+z);
+    sp.position.set(x+o[0]*scale,y+o[1]*scale,z);
+    parent.add(sp);
+  });
+}
+let sparkleAnimAt=0;
+function animateDoraSparkles(now){
+  if(!doraSparkles.length||glLost||glDisposed)return;
+  if(now-sparkleAnimAt<33){requestAnimationFrame(animateDoraSparkles);return;}
+  sparkleAnimAt=now;
+  const t=now/1000;
+  doraSparkles.forEach(sp=>{
+    const pulse=0.5+0.5*Math.sin(t*5.2+sp.userData.phase);
+    const sc=sp.userData.baseScale*(0.55+0.75*pulse);
+    sp.scale.set(sc,sc,1);
+    sp.material.opacity=0.25+0.75*pulse;
+    sp.material.rotation=t*0.9+sp.userData.phase;
+  });
+  requestRender();
+  requestAnimationFrame(animateDoraSparkles);
 }
 /* 自家手牌も本物の3D牌にする。角丸BoxGeometryに厚みを持たせ、
    牌面は高解像度テクスチャ、背と上端は橙、側面は象牙色にする。
@@ -4139,7 +4397,7 @@ function initGL(){
     Object.values(faceMats).forEach(m=>{m.map.needsUpdate=true;});
     Object.values(ownFaceMats).forEach(m=>{m.map.needsUpdate=true;});
     if(centerTex)centerTex.needsUpdate=true;
-    if(doraBadgeTex)doraBadgeTex.needsUpdate=true;
+    if(doraSparkTex)doraSparkTex.needsUpdate=true;
     renderer.setPixelRatio(pixelRatio());
     renderer.setSize(stage.clientWidth,stage.clientHeight);
     try{render3D();}catch(err){console.error(err);showGlError(err.message);}
@@ -4274,14 +4532,13 @@ function render3D(){
     stickBodyGeo,stickDotGeo,stickCapGeo,...Object.values(plateGeoCache)]);
   Object.values(ownFrameCache).forEach(c=>{sharedGeo.add(c.horizGeo);sharedGeo.add(c.vertGeo);});
   const sharedMat=new Set([ivoryMat,whiteTopMat,orangeMat,orangeDarkMat,ownBandMat,
-    ownSide3DMat,ownTop3DMat,ownBottom3DMat,ownBack3DMat,doraPlateMat,hoverPlateMat,
+    ownSide3DMat,ownTop3DMat,ownBottom3DMat,ownBack3DMat,hoverPlateMat,
     ...Object.values(faceMats),...Object.values(dimFaceMats),
     ...Object.values(ownFaceMats),...Object.values(ownFace3DMats)]);
   Object.values(ownFrameCache).forEach(c=>sharedMat.add(c.mat));
   [coneMat,lastCallPlateMat,calledFrameMat,stickBodyMat,stickDotMat,stickCapMat]
     .forEach(m=>sharedMat.add(m));
-  if(doraBadgeSprite.mat)sharedMat.add(doraBadgeSprite.mat);
-  const sharedTex=new Set([centerTex,doraBadgeTex,
+  const sharedTex=new Set([centerTex,doraSparkTex,
     ...Object.values(faceMats).map(m=>m.map),
     ...Object.values(ownFaceMats).map(m=>m.map),
     ...nameSprites.map(sp=>sp.userData.tex),
@@ -4297,9 +4554,10 @@ function render3D(){
     });
   });
   while(dynGroup.children.length)dynGroup.remove(dynGroup.children[0]);
-  handMeshes=[];hoverMesh=null;hoverTargets=[];
+  handMeshes=[];hoverMesh=null;hoverTargets=[];doraSparkles=[];
   drawCenter();
   const doraSet=new Set(doraIndicators().map(doraFromIndicator));
+  const isDora3D=t=>isAkaTile(t)||doraSet.has(baseTile(t));
   const recTile=(recVisible()&&(G.phase==="playerTurn"||REPLAY)&&G.lastCandidates&&G.lastCandidates.length)
     ?(REPLAY&&G.replayRecTile!==null&&G.replayRecTile!==undefined?G.replayRecTile
       :(!REPLAY&&miaiTopFresh()
@@ -4335,10 +4593,7 @@ function render3D(){
       const rz=mobileRiver?3.15+row*1.14:3.12+row*1.09;
       m.position.set(rx,TILE_D*riverScale/2+0.01,rz);
       g.add(m);
-      if(doraSet.has(t)){ /* ドラ牌は金枠 */
-        const plate=new THREE.Mesh(plateGeo(TILE_W*riverScale+0.10,0.035,TILE_H*riverScale+0.10),doraPlateMat);
-        plate.position.set(rx,0.018,rz);g.add(plate);
-      }
+      if(isDora3D(t))addDoraSparkles(g,rx,0.62,rz,0.72*riverScale);
       const hl=new THREE.Mesh(plateGeo(TILE_W*riverScale+0.16,0.03,TILE_H*riverScale+0.16),hoverPlateMat);
       hl.position.set(rx,0.008,rz);hl.visible=false;g.add(hl);
       regHover(m,t,hl);
@@ -4401,10 +4656,7 @@ function render3D(){
           const isCalledHighlight=isLastCall&&k===calledIdx;
           m.position.set(x+w/2,TILE_D/2+0.01+(isCalledHighlight?0.07:0),mz);
           g.add(m);
-          if(!isBack&&doraSet.has(t)){ /* 副露のドラ牌も金枠 */
-            const plate=new THREE.Mesh(plateGeo(w+0.12,0.035,1.0),doraPlateMat);
-            plate.position.set(x+w/2,0.018,mz);g.add(plate);
-          }
+          if(!isBack&&isDora3D(t))addDoraSparkles(g,x+w/2,0.58,mz,0.62);
           if(!isBack){
             const hl=new THREE.Mesh(plateGeo(w+0.18,0.03,1.06),hoverPlateMat);
             hl.position.set(x+w/2,0.008,mz);hl.visible=false;g.add(hl);
@@ -4460,23 +4712,14 @@ function render3D(){
         const hl=ownFrame(0x00e5ff,0.07,0.09,0.030);
         hl.visible=false;m.add(hl);
         regHover(m,o.t,hl);
-        if(doraSet.has(o.t)){ /* 手牌のドラ: 橙の枠＋「ドラ」バッジ（推奨の金枠▼とは別） */
-          const frame=ownFrame(0xff8f00,0.04,0.085,0.018);
-          m.add(frame);
-          const badge=doraBadgeSprite();
-          /* 牌の真上に、牌面に被らない位置（バッジ高さ0.46の半分＋隙間0.05）。
-             牌の子にするとホバーで牌が持ち上がっても間隔が保たれる */
-          badge.position.set(0.10,OWN_H/2+0.46/2+0.05,OWN_D/2+0.08);
-          m.add(badge);
-        }
+        if(isDora3D(o.t))addDoraSparkles(m,0,0,OWN_D/2+0.10,1.15);
         if(o.t===recTile&&(G.phase==="playerTurn"||REPLAY)){
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
           m.add(gold);
           const cone=new THREE.Mesh(coneGeoBig,coneMat);
           cone.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),upDir.clone().negate());cone.rotateY(Math.PI/4);
-          /* 推奨牌がドラのときは▼をドラバッジの上へ逃がす */
           cone.position.copy(m.position)
-            .addScaledVector(upDir,OWN_H/2+(doraSet.has(o.t)?0.82:0.48))
+            .addScaledVector(upDir,OWN_H/2+0.48)
             .addScaledVector(faceNormal,OWN_D/2);
           g.add(cone);
         }
@@ -4495,6 +4738,7 @@ function render3D(){
   }
   applyHover(hoverTile);
   requestRender();
+  if(doraSparkles.length)requestAnimationFrame(animateDoraSparkles);
 }
 function renderDoraWall(){
   const el=document.getElementById("doraWall");
@@ -4504,7 +4748,7 @@ function renderDoraWall(){
   if(el.dataset.indicators===key)return;
   el.dataset.indicators=key;
   const slots=Math.max(5,inds.length); /* 王牌の表示牌列: めくれていない分は裏向き */
-  let html='<div class="doraLabel">ドラ表示牌</div><div class="doraTiles">';
+  let html='<div class="doraTiles">';
   for(let k=0;k<slots;k++){
     html+=k<inds.length
       ?tileHtml(inds[k],false).replace('role="img"',
@@ -4536,7 +4780,7 @@ function renderMobileHand(){
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
-      tileSVG(t)+(isDora?'<span class="doraBadge">ドラ</span>':"")+"</button>";
+      tileSVG(t)+"</button>";
   };
   let html=p.hand.map((t,idx)=>btn(t,idx,false)).join("");
   html+=p.drawn!==null?btn(p.drawn,"drawn",true):'<span class="ghost" aria-hidden="true"></span>';
@@ -4583,7 +4827,7 @@ function renderRoundResult(){
       tag=r.tenpai&&r.tenpai[i]
         ?'<span class="tag">聴牌</span>'
         :'<span class="tag bad">ノーテン</span>';
-    }else if(i===r.winner){
+    }else if(i===r.winner||(r.winners&&r.winners.some(w=>w.winner===i))){
       tag='<span class="tag">'+(r.kind==="tsumo"?"ツモ":"ロン")+"</span>";
     }else if(r.kind==="ron"&&i===r.discarder){
       tag='<span class="tag bad">放銃</span>';
@@ -4599,11 +4843,15 @@ function renderRoundResult(){
   if(r.kind==="draw"){
     const tenpaiNames=G.players.filter((p,i)=>r.tenpai&&r.tenpai[i]).map(p=>p.name);
     title="流局";
-    sub=tenpaiNames.length?"聴牌："+tenpaiNames.map(esc).join("、"):"全員ノーテン";
-    body='<div class="roundResultMeta">聴牌料の点数移動です。供託は次局へ持ち越しです。</div>';
+    sub=r.tripleRon?"三家和":(tenpaiNames.length?"聴牌："+tenpaiNames.map(esc).join("、"):"全員ノーテン");
+    body='<div class="roundResultMeta">'+(r.tripleRon
+      ?"3人が同時にロンしたため流局です。供託は次局へ持ち越しです。"
+      :"聴牌料の点数移動です。供託は次局へ持ち越しです。")+"</div>";
   }else{
     const winner=G.players[r.winner];
-    title=esc(winner.name)+(r.kind==="tsumo"?" ツモ":" ロン");
+    title=(r.winners&&r.winners.length>1)
+      ?r.winners.map(w=>esc(G.players[w.winner].name)).join("・")+" ロン"
+      :esc(winner.name)+(r.kind==="tsumo"?" ツモ":" ロン");
     sub=r.kind==="ron"
       ?esc(G.players[r.discarder].name)+"から "+tileName(r.winTile)
       :tileName(r.winTile)+" ツモ";
@@ -4618,7 +4866,13 @@ function renderRoundResult(){
       '<div class="roundResultScore">'+
         (r.yakuman?"役満":r.countedYakuman?"数え役満":r.fu+"符 "+r.han+"翻"+(r.label?" "+esc(r.label):""))+
         "　"+r.total.toLocaleString()+"点</div>"+
-      '<div class="roundResultMeta">ドラ表示 '+
+      ((r.winners&&r.winners.length>1)
+        ?'<div class="roundResultMeta">'+r.winners.map(w=>
+            esc(G.players[w.winner].name)+"："+
+            (w.yakuman?"役満":w.countedYakuman?"数え役満":w.fu+"符 "+w.han+"翻")+
+            " "+w.total.toLocaleString()+"点").join("　")+"</div>"
+        :"")+
+      '<div class="roundResultMeta">表示牌 '+
         (r.doraInds||[]).map(tileName).join(" ")+
         (r.riichi?"　裏ドラ表示 "+(r.uraInds||[]).map(tileName).join(" "):"")+
         (r.honba||r.sticks?"　（"+r.honba+"本場・供託"+r.sticks+"込み）":"")+"</div>";
