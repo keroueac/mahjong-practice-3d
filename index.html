@@ -184,7 +184,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      卓の下部に重ね、スクロールしても下端に貼り付く */
   #mobileHand{display:flex;gap:0;align-items:flex-end;position:sticky;bottom:0;z-index:45; /* ツモ牌以外は密着（ツモ牌だけmargin-leftで離す） */
     margin-top:calc(-7vw - 30px); /* 手牌そのものを卓の下部に重ね、盤と手牌の間の余白をなくす（牌の高さ≒10vwの約7割が卓に被る） */
-    padding:30px 1px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼の逃げ場 */
+    width:100%;padding:30px 6px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼の逃げ場。左右6pxで端の牌が切れないようにする */
     background:linear-gradient(180deg,rgba(6,40,26,0) calc(100% - 20px),rgba(6,40,26,.92));box-shadow:none}
   #mobileHand.riichiArmed{background:linear-gradient(180deg,rgba(90,10,10,0) calc(100% - 20px),rgba(90,10,10,.94))}
   #mobileHand button{position:relative;flex:1 1 0;min-width:0;aspect-ratio:40/56;padding:0;border:2px solid #3d2c12;border-top:8px solid #e8890c;border-right:4px solid #e7dbc2;
@@ -1832,22 +1832,45 @@ function waitsForCounts(c,meldCount){
    絞って出す（テンパイを崩す牌ならその旨も出す）。
    副露聴牌でも表示する（リーチ可否は別判定） */
 function tenpaiInfoHtml(selectedTile){
-  /* あがり牌表示は、テンパイになる自家手牌にカーソル／フォーカスが
-     合っている間だけ出す。選択なし・テンパイにならない牌・打牌後は出さない */
+  /* あがり牌表示は自分の打牌番で、テンパイになる打牌がある間出す。
+     副露（鳴き）テンパイでも出す。ホバー／フォーカス中の牌が
+     テンパイ打牌ならそれを、そうでなければ推奨牌（なければ待ちが
+     最も多い打牌）を既定で出す。スマホはタップ＝打牌でホバーできないため。
+     打牌後（自分の番でない間）は出さない */
   if(!G||!G.players||G.over||G.phase!=="playerTurn")return "";
-  if(typeof selectedTile!=="number")return "";
   var p=G.players[0];
   if(p.drawn===null||p.riichi)return "";
   var tiles=p.hand.concat([p.drawn]);
-  if(tiles.indexOf(selectedTile)<0||p.forbidden.indexOf(baseTile(selectedTile))>=0)return "";
-  var rest=tiles.slice();rest.splice(rest.indexOf(selectedTile),1);
-  if(shanten(countsOf(rest),p.melds.length)!==0)return "";
-  var vis=visibleCounts();
+  var vis0=visibleCounts();
+  var options=[],seen={};
+  tiles.forEach(function(t){
+    if(seen[t]||p.forbidden.indexOf(baseTile(t))>=0)return;
+    seen[t]=1;
+    var r=tiles.slice();r.splice(r.indexOf(t),1);
+    if(shanten(countsOf(r),p.melds.length)!==0)return;
+    var w=waitsForCounts(countsOf(r),p.melds.length);
+    options.push({tile:t,rest:r,waits:w,
+      total:w.reduce(function(a,x){return a+Math.max(0,4-vis0[x]);},0)});
+  });
+  if(!options.length)return "";
+  var chosen=null;
+  if(typeof selectedTile==="number")
+    chosen=options.filter(function(o){return o.tile===selectedTile;})[0]||null;
+  if(!chosen){
+    var rec=null;try{rec=computeRecommendedTile();}catch(e){rec=null;}
+    if(rec!==null&&rec!==undefined)
+      chosen=options.filter(function(o){return o.tile===rec;})[0]||null;
+  }
+  if(!chosen)chosen=options.slice().sort(function(a,b){
+    return b.total-a.total||b.waits.length-a.waits.length;})[0];
+  selectedTile=chosen.tile;
+  var rest=chosen.rest;
+  var vis=vis0;
   var remainOf=function(t){return Math.max(0,4-vis[t]);};
   var tileG=function(t){
     return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>";
   };
-  var waits=waitsForCounts(countsOf(rest),p.melds.length);
+  var waits=chosen.waits;
   var total=waits.reduce(function(a,t){return a+remainOf(t);},0);
   var furiten=waits.some(function(t){
     return t===baseTile(selectedTile)||(p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===t;});
@@ -4004,7 +4027,7 @@ function applyHover(t){
      タッチの click（打牌）は消えない */
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl&&typeof tenpaiInfoHtml==="function"){
-    const th=(hoverOwnHand&&typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(t):"";
+    const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(hoverOwnHand?t:null):"";
     if(tenpaiEl.innerHTML!==th)tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
     syncTenpaiOverlay(th);
@@ -4927,7 +4950,7 @@ function renderPanels(){
   if(practiceNote)practiceNote.style.display=practice?"":"none";
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl){
-    const th=(hoverOwnHand&&G&&G.players)?tenpaiInfoHtml(hoverTile):"";
+    const th=(G&&G.players)?tenpaiInfoHtml(hoverOwnHand?hoverTile:null):"";
     tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
     syncTenpaiOverlay(th);
