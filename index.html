@@ -262,6 +262,11 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
+#tenpaiOverlay{display:none;position:absolute;left:50%;bottom:19%;transform:translateX(-50%);z-index:5;pointer-events:none;max-width:94%;background:rgba(255,243,205,.96);border:3px solid #e0a800;color:#4a3500;border-radius:16px;padding:10px 16px;font-weight:900;font-size:clamp(16px,2.2vw,22px);line-height:1.45;text-align:center;box-shadow:0 10px 28px #000a}
+#tenpaiOverlay .waitTile{display:inline-block;vertical-align:-14px;margin:0 3px}
+#tenpaiOverlay .tile{width:44px;height:62px}
+@media(max-width:640px){#tenpaiOverlay{bottom:17%;padding:7px 10px;font-size:15px}#tenpaiOverlay .tile{width:32px;height:45px}#tenpaiOverlay .waitTile{vertical-align:-10px}}
+
 #lastDiscardInfo,#modeInfo{font-size:13px;font-weight:700;color:#2c4234;background:#eef4ee;border:1px solid #cfe0cf;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.5}
 .reviewSummary{text-align:left;background:#fff;border:1px solid #d8c88f;border-radius:14px;padding:12px 16px;margin-top:14px;line-height:1.75;font-size:15px}
 .reviewSummary b{color:#145c3a}
@@ -275,7 +280,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌には金枠と「ドラ」バッジ、ツモ切りの捨て牌は暗く表示されます。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれます。</p></details>
 <div class="layout">
 <div>
-  <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
+  <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="tenpaiOverlay" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
   <div id="mobileHand" aria-label="自分の手牌（タップで打牌）"></div>
   <div class="card statusCard">
    <div class="statusMain">
@@ -3636,6 +3641,12 @@ const stickBodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.35
 const stickDotMat=new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:0.4});
 const stickCapMat=new THREE.MeshStandardMaterial({color:0x222222,roughness:0.4});
 function regHover(mesh,tile,hl){mesh.userData.tile=tile;hoverTargets.push({mesh:mesh,tile:tile,hl:hl});}
+function syncTenpaiOverlay(th){
+  const ov=document.getElementById("tenpaiOverlay");
+  if(!ov)return;
+  if(ov.innerHTML!==th)ov.innerHTML=th;
+  ov.style.display=th?"block":"none";
+}
 function applyHover(t){
   hoverTargets.forEach(o=>{if(o.hl)o.hl.visible=(o.tile===t);});
   document.querySelectorAll("#doraWall [data-tile]").forEach(el=>{
@@ -3654,6 +3665,7 @@ function applyHover(t){
     const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(t):"";
     if(tenpaiEl.innerHTML!==th)tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
+    syncTenpaiOverlay(th);
   }
   requestRender();
 }
@@ -4541,6 +4553,7 @@ function renderPanels(){
     const th=(G&&G.players)?tenpaiInfoHtml(hoverTile):"";
     tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
+    syncTenpaiOverlay(th);
   }
   const statusChat=document.getElementById("statusChat");
   if(statusChat&&practice)statusChat.style.display="none";
