@@ -262,10 +262,12 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
-#tenpaiOverlay{display:none;position:absolute;left:50%;bottom:20%;transform:translateX(-50%);z-index:58;width:max-content;pointer-events:none;max-width:94%;background:rgba(255,243,205,.96);border:3px solid #e0a800;color:#4a3500;border-radius:16px;padding:10px 16px;font-weight:900;font-size:clamp(16px,2.2vw,22px);line-height:1.45;text-align:center;box-shadow:0 10px 28px #000a}
-#tenpaiOverlay .waitTile{display:inline-block;vertical-align:-14px;margin:0 3px}
-#tenpaiOverlay .tile{width:52px;height:74px}
-@media(max-width:640px){#tenpaiOverlay{bottom:17%;padding:7px 10px;font-size:15px}#tenpaiOverlay .tile{width:32px;height:45px}#tenpaiOverlay .waitTile{vertical-align:-10px}}
+/* あがり牌表示は卓の上には重ねず、卓（手牌）の下の帯に出す。
+   河・捨て牌を隠さず、リーチボタン（#callButtons.overlay z-index:60）より下の層にする */
+#tenpaiOverlay{display:none;position:relative;z-index:44;width:max-content;pointer-events:none;max-width:98%;margin:6px auto 0;background:rgba(255,243,205,.98);border:3px solid #e0a800;color:#4a3500;border-radius:14px;padding:6px 14px;font-weight:900;font-size:clamp(15px,1.8vw,19px);line-height:1.35;text-align:center;box-shadow:0 6px 18px #0007}
+#tenpaiOverlay .waitTile{display:inline-block;vertical-align:-11px;margin:0 3px}
+#tenpaiOverlay .tile{width:38px;height:54px}
+@media(max-width:640px){#tenpaiOverlay{margin:4px auto 0;padding:5px 9px;font-size:14px;max-width:96%}#tenpaiOverlay .tile{width:29px;height:41px}#tenpaiOverlay .waitTile{vertical-align:-9px}}
 
 #lastDiscardInfo,#modeInfo{font-size:13px;font-weight:700;color:#2c4234;background:#eef4ee;border:1px solid #cfe0cf;border-radius:10px;padding:7px 10px;margin-top:8px;line-height:1.5}
 .reviewSummary{text-align:left;background:#fff;border:1px solid #d8c88f;border-radius:14px;padding:12px 16px;margin-top:14px;line-height:1.75;font-size:15px}
@@ -280,8 +282,9 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌には金枠と「ドラ」バッジ、ツモ切りの捨て牌は暗く表示されます。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれます。</p></details>
 <div class="layout">
 <div>
-  <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="tenpaiOverlay" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
+  <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
   <div id="mobileHand" aria-label="自分の手牌（タップで打牌）"></div>
+  <div id="tenpaiOverlay" aria-live="polite"></div>
   <div class="card statusCard">
    <div class="statusMain">
     <div id="status"></div>
@@ -1721,66 +1724,29 @@ function waitsForCounts(c,meldCount){
    絞って出す（テンパイを崩す牌ならその旨も出す）。
    副露聴牌でも表示する（リーチ可否は別判定） */
 function tenpaiInfoHtml(selectedTile){
-  if(!G||!G.players||G.over)return "";
-  var p=G.players[0],vis=visibleCounts();
+  /* あがり牌表示は、テンパイになる自家手牌にカーソル／フォーカスが
+     合っている間だけ出す。選択なし・テンパイにならない牌・打牌後は出さない */
+  if(!G||!G.players||G.over||G.phase!=="playerTurn")return "";
+  if(typeof selectedTile!=="number")return "";
+  var p=G.players[0];
+  if(p.drawn===null||p.riichi)return "";
+  var tiles=p.hand.concat([p.drawn]);
+  if(tiles.indexOf(selectedTile)<0||p.forbidden.indexOf(selectedTile)>=0)return "";
+  var rest=tiles.slice();rest.splice(rest.indexOf(selectedTile),1);
+  if(shanten(countsOf(rest),p.melds.length)!==0)return "";
+  var vis=visibleCounts();
   var remainOf=function(t){return Math.max(0,4-vis[t]);};
   var tileG=function(t){
     return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>";
   };
-  var waitText=function(waits){
-    return waits.map(function(t){
-      return tileG(t)+"（残り"+remainOf(t)+"枚）";
-    }).join(" ");
-  };
-  var waitTotal=function(waits){
-    return waits.reduce(function(a,t){return a+remainOf(t);},0);
-  };
-  var furitenNote=function(waits,cut){
-    return waits.some(function(t){
-      return t===cut||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
-    })?" ※フリテン（待ちが自分の河にある）":"";
-  };
-  if(p.drawn===null){
-    if(p.hand.length%3!==1)return "";
-    if(shanten(countsOf(p.hand),p.melds.length)!==0)return "";
-    var waits=waitsFor(0);
-    return (p.riichi?"リーチ中・":"")+"テンパイ！ あがり牌: "+waitText(waits)+
-      "（合計"+waitTotal(waits)+"枚）"+furitenNote(waits,null);
-  }
-  var tiles=p.hand.concat([p.drawn]),seen={},opts=[];
-  tiles.forEach(function(t){
-    if(seen[t]||p.forbidden.indexOf(t)>=0)return;
-    seen[t]=1;
-    var rest=tiles.slice();rest.splice(rest.indexOf(t),1);
-    if(shanten(countsOf(rest),p.melds.length)===0)
-      opts.push({cut:t,waits:waitsForCounts(countsOf(rest),p.melds.length)});
-  });
-  if(!opts.length)return "";
-  if(p.riichi){
-    var rw=opts.filter(function(o){return o.cut===p.drawn;})[0]||opts[0];
-    return "リーチ中・テンパイ！ あがり牌: "+waitText(rw.waits)+
-      "（合計"+waitTotal(rw.waits)+"枚）"+furitenNote(rw.waits,rw.cut);
-  }
-  var riichiNote=(isMenzen(p)&&G.scores[0]>=1000&&G.phase==="playerTurn"
-    ?"（門前なのでリーチできます）":"");
-  if(typeof selectedTile==="number"&&G.phase==="playerTurn"&&
-     tiles.indexOf(selectedTile)>=0){
-    if(p.forbidden.indexOf(selectedTile)>=0)
-      return "選択中："+tileG(selectedTile)+"は切れません（食い替え禁止）";
-    var sel=opts.filter(function(o){return o.cut===selectedTile;})[0];
-    if(sel)
-      return "選択中："+tileG(sel.cut)+"を切ってテンパイ！ あがり牌: "+
-        waitText(sel.waits)+"（合計"+waitTotal(sel.waits)+"枚）"+
-        furitenNote(sel.waits,sel.cut)+riichiNote;
-    var restSel=tiles.slice();restSel.splice(restSel.indexOf(selectedTile),1);
-    return "選択中："+tileG(selectedTile)+"ではテンパイになりません（"+
-      shanten(countsOf(restSel),p.melds.length)+"向聴）。テンパイになる打牌: "+
-      opts.map(function(o){return tileG(o.cut);}).join("／");
-  }
-  return "テンパイ！ "+opts.map(function(o){
-    return tileG(o.cut)+"を切って待ち "+waitText(o.waits)+
-      "（合計"+waitTotal(o.waits)+"枚）"+furitenNote(o.waits,o.cut);
-  }).join(" ／ ")+riichiNote;
+  var waits=waitsForCounts(countsOf(rest),p.melds.length);
+  var total=waits.reduce(function(a,t){return a+remainOf(t);},0);
+  var furiten=waits.some(function(t){
+    return t===selectedTile||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
+  })?" ※フリテン（待ちが自分の河にある）":"";
+  return "テンパイ！ "+tileG(selectedTile)+"を切って待ち "+
+    waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join(" ")+
+    "（合計"+total+"枚）"+furiten;
 }
 function isFuriten(i){
   var p=G.players[i];
@@ -2488,6 +2454,7 @@ function playerDiscard(sel){
     log("あなた リーチ！");playRiichiSound(); /* 表示は席バッジ上のピル（p.riichiで常時） */
   }
   G.phase="busy";
+  if(typeof window!=="undefined"&&window.hoverSameTile)window.hoverSameTile(null); /* 打牌後はあがり牌表示を消す */
   var tile=doDiscard(0,sel);
   afterDiscard(0,tile);
 }
@@ -3621,7 +3588,7 @@ function faceTile(t,dim){
 }
 /* 同種牌ハイライト: 河・副露・自家手牌の牌を登録し、ホバーした牌と
    同種のものに水色の枠を出す。ドラ表示牌（DOM）も連動する */
-let hoverTargets=[],hoverTile=null;
+let hoverTargets=[],hoverTile=null,hoverOwnHand=false; /* あがり牌表示は自家手牌ホバー時だけ */
 const hoverPlateMat=new THREE.MeshBasicMaterial({color:0x00e5ff,toneMapped:false});
 const doraPlateMat=new THREE.MeshBasicMaterial({color:0xffb300,toneMapped:false});
 /* 枠プレート／推奨▼／リーチ棒は毎回作らず共有する（ジオメトリ生成と
@@ -3664,15 +3631,15 @@ function applyHover(t){
      タッチの click（打牌）は消えない */
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl&&typeof tenpaiInfoHtml==="function"){
-    const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(t):"";
+    const th=(hoverOwnHand&&typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(t):"";
     if(tenpaiEl.innerHTML!==th)tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
     syncTenpaiOverlay(th);
   }
   requestRender();
 }
-window.hoverSameTile=function(t){
-  hoverTile=t;applyHover(t);
+window.hoverSameTile=function(t,ownHand){
+  hoverTile=t;hoverOwnHand=!!ownHand&&t!==null;applyHover(t);
 };
 /* ドラバッジ（自家手牌用スプライト） */
 let doraBadgeTex=null;
@@ -3987,7 +3954,6 @@ function initGL(){
   renderer.shadowMap.autoUpdate=false; /* 影は局面が変わったフレームだけ更新 */
   renderer.shadowMap.needsUpdate=true;
   stage.appendChild(renderer.domElement);
-  const _ov=document.getElementById("tenpaiOverlay");if(_ov)stage.appendChild(_ov); /* canvasより後ろのDOM順にして確実に卓上へ */
   /* GPU側でコンテキストが失われるとcanvasが真っ白になる。
      preventDefaultで復旧可能にし、自動で復旧を試みる。再読み込みは
      最後の手段で、復旧できたら現在の局面から描き直す */
@@ -4129,8 +4095,9 @@ function initGL(){
     const m=pick(e);
     /* 同種牌ハイライト（手牌・河・副露・ドラ表示牌） */
     const t=(m&&typeof m.userData.tile==="number")?m.userData.tile:null;
-    if(t!==hoverTile){hoverTile=t;applyHover(t);}
     const hand=(m&&m.userData.sel!==undefined)?m:null;
+    const own=!!hand;
+    if(t!==hoverTile||own!==hoverOwnHand){hoverTile=t;hoverOwnHand=own;applyHover(t);}
     if(hoverMesh&&hoverMesh!==hand)hoverMesh.position.copy(hoverMesh.userData.basePos);
     hoverMesh=hand;
     if(hand&&G&&G.phase==="playerTurn"){
@@ -4142,7 +4109,7 @@ function initGL(){
   });
   renderer.domElement.addEventListener("pointerleave",()=>{
     if(hoverMesh)hoverMesh.position.copy(hoverMesh.userData.basePos);
-    hoverMesh=null;hoverTile=null;applyHover(null);
+    hoverMesh=null;hoverTile=null;hoverOwnHand=false;applyHover(null);
     requestRender();
   });
   renderer.domElement.addEventListener("pointerdown",e=>{
@@ -4421,8 +4388,8 @@ function renderMobileHand(){
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
       (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
       (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(isRec?"（推奨）":"")+(isDora?"（ドラ）":"")+'" title="'+name+'" '+
-      'onmouseenter="hoverSameTile('+t+')" onmouseleave="hoverSameTile(null)" '+
-      'onfocus="hoverSameTile('+t+')" onblur="hoverSameTile(null)" '+
+      'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
+      'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
       tileSVG(t)+(isDora?'<span class="doraBadge">ドラ</span>':"")+"</button>";
@@ -4553,7 +4520,7 @@ function renderPanels(){
   if(practiceNote)practiceNote.style.display=practice?"":"none";
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl){
-    const th=(G&&G.players)?tenpaiInfoHtml(hoverTile):"";
+    const th=(hoverOwnHand&&G&&G.players)?tenpaiInfoHtml(hoverTile):"";
     tenpaiEl.innerHTML=th;
     tenpaiEl.style.display=th?"block":"none";
     syncTenpaiOverlay(th);
