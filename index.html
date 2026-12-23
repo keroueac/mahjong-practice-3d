@@ -83,13 +83,13 @@ button.act.warn{background:linear-gradient(160deg,#e53935,#8e1414)}
 button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons:empty{display:none}
 #callButtons.overlay{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;justify-content:center;align-items:center;max-width:94vw;margin:0;padding:12px 14px;background:rgba(8,32,22,.94);border:2px solid #e3b93c;border-radius:16px;box-shadow:0 14px 36px #000c}
-#callButtons .callPrompt{color:#fff;font-weight:900;font-size:17px;margin-right:4px;white-space:nowrap}
-#callButtons.overlay button.act{font-size:17px;padding:13px 22px}
+#callButtons .callPrompt{order:1;color:#fff;font-weight:900;font-size:17px;margin-right:4px;white-space:nowrap}
+#callButtons.overlay button.act{order:3;font-size:17px;padding:13px 22px}
 #callButtons button.act{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 #callButtons .tile.small{width:24px;height:34px;border-bottom-width:3px;flex:0 0 auto}
 #callButtons .callPrompt{display:inline-flex;align-items:center;gap:6px}
 #callButtons .callPrompt .tile.small{width:26px;height:36px}
-#callButtons .callAdvice{flex:1 1 100%;text-align:center;color:#ffe9a8;font-weight:800;font-size:15px;line-height:1.45}
+#callButtons .callAdvice{display:block;flex:1 1 100%;order:2;text-align:center;color:#ffe9a8;font-weight:900;font-size:16px;line-height:1.45;background:rgba(255,255,255,.12);border:1px solid rgba(255,233,168,.55);border-radius:10px;padding:6px 10px}
 #callButtons .callAdvice.pass{color:#cfe8d8}
 #callButtons .callAdvice.riichiAdvice{color:#ffd7d7}
 #callButtons .callAdvice.riichiAdvice.dama{color:#c9e7ff}
@@ -1748,7 +1748,8 @@ function tenpaiInfoHtml(selectedTile){
   var furiten=waits.some(function(t){
     return t===selectedTile||(p.discardHistory||p.discards||[]).indexOf(t)>=0;
   })?" ※フリテン（待ちが自分の河にある）":"";
-  var advice=riichiAdvice(selectedTile);
+  var advice=null;try{advice=riichiAdvice(selectedTile);}catch(e){advice=null;}
+  if(!advice&&canRiichiNow()&&recVisible())advice={choice:"riichi",text:"リーチ推奨：待ち"+total+"枚でテンパイ"};
   return "テンパイ！ "+tileG(selectedTile)+"を切って待ち "+
     waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join(" ")+
     "（合計"+total+"枚）"+furiten+
@@ -1908,7 +1909,11 @@ function riichiAdvice(selectedTile){
     miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
 }
 function riichiAdviceHtml(selectedTile){
-  var a=riichiAdvice(selectedTile);
+  var a=null;
+  try{a=riichiAdvice(selectedTile);}catch(e){a=null;}
+  /* リーチ可能な局面では、判定が空／例外でも推奨を必ず出す（表示なし＝ダマ、にしない） */
+  if(!a&&canRiichiNow()&&recVisible())
+    a={choice:"riichi",text:"リーチ推奨：テンパイでリーチできます"};
   if(!a)return "";
   return '<span class="callAdvice riichiAdvice'+(a.choice==="dama"?" dama":"")+'">'+
     esc(a.text)+"</span>";
