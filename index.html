@@ -1724,10 +1724,12 @@ function tenpaiInfoHtml(selectedTile){
   if(!G||!G.players||G.over)return "";
   var p=G.players[0],vis=visibleCounts();
   var remainOf=function(t){return Math.max(0,4-vis[t]);};
+  var tileG=function(t){
+    return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>";
+  };
   var waitText=function(waits){
     return waits.map(function(t){
-      return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>"+tileName(t)+
-        "（残り"+remainOf(t)+"枚）";
+      return tileG(t)+"（残り"+remainOf(t)+"枚）";
     }).join(" ");
   };
   var waitTotal=function(waits){
@@ -1764,19 +1766,19 @@ function tenpaiInfoHtml(selectedTile){
   if(typeof selectedTile==="number"&&G.phase==="playerTurn"&&
      tiles.indexOf(selectedTile)>=0){
     if(p.forbidden.indexOf(selectedTile)>=0)
-      return "選択中：打"+tileName(selectedTile)+"は切れません（食い替え禁止）";
+      return "選択中："+tileG(selectedTile)+"は切れません（食い替え禁止）";
     var sel=opts.filter(function(o){return o.cut===selectedTile;})[0];
     if(sel)
-      return "選択中：打"+tileName(sel.cut)+"でテンパイ！ あがり牌: "+
+      return "選択中："+tileG(sel.cut)+"を切ってテンパイ！ あがり牌: "+
         waitText(sel.waits)+"（合計"+waitTotal(sel.waits)+"枚）"+
         furitenNote(sel.waits,sel.cut)+riichiNote;
     var restSel=tiles.slice();restSel.splice(restSel.indexOf(selectedTile),1);
-    return "選択中：打"+tileName(selectedTile)+"ではテンパイになりません（"+
+    return "選択中："+tileG(selectedTile)+"ではテンパイになりません（"+
       shanten(countsOf(restSel),p.melds.length)+"向聴）。テンパイになる打牌: "+
-      opts.map(function(o){return "打"+tileName(o.cut);}).join("／");
+      opts.map(function(o){return tileG(o.cut);}).join("／");
   }
   return "テンパイ！ "+opts.map(function(o){
-    return "打"+tileName(o.cut)+"で待ち "+waitText(o.waits)+
+    return tileG(o.cut)+"を切って待ち "+waitText(o.waits)+
       "（合計"+waitTotal(o.waits)+"枚）"+furitenNote(o.waits,o.cut);
   }).join(" ／ ")+riichiNote;
 }
