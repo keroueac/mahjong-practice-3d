@@ -184,7 +184,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      卓の下部に重ね、スクロールしても下端に貼り付く */
   #mobileHand{display:flex;gap:0;align-items:flex-end;position:sticky;bottom:0;z-index:45; /* ツモ牌以外は密着（ツモ牌だけmargin-leftで離す） */
     margin-top:calc(-7vw - 30px); /* 手牌そのものを卓の下部に重ね、盤と手牌の間の余白をなくす（牌の高さ≒10vwの約7割が卓に被る） */
-    padding:30px 1px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼・ドラのきらめきの逃げ場 */
+    padding:30px 1px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼の逃げ場 */
     background:linear-gradient(180deg,rgba(6,40,26,0) calc(100% - 20px),rgba(6,40,26,.92));box-shadow:none}
   #mobileHand.riichiArmed{background:linear-gradient(180deg,rgba(90,10,10,0) calc(100% - 20px),rgba(90,10,10,.94))}
   #mobileHand button{position:relative;flex:1 1 0;min-width:0;aspect-ratio:40/56;padding:0;border:2px solid #3d2c12;border-top:8px solid #e8890c;border-right:4px solid #e7dbc2;
@@ -257,29 +257,27 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 .replayDec .ok{color:#7be495}.replayDec .ng{color:#ff9d8a}
 .replayBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .replayBtns button{padding:9px 14px;border:0;border-radius:10px;background:#145c3a;color:#fff;font-weight:bold;cursor:pointer;font-size:14px;min-height:42px}
-/* ドラは枠も文字も付けず、牌そのものをピカピカ光らせる */
-.tile.dora{animation:doraGlow 4s ease-in-out infinite}
-.tile.dora::before,.tile.dora::after{content:"✦";position:absolute;z-index:3;color:#ffd54a;
-  text-shadow:0 0 2px rgba(255,213,74,.45);pointer-events:none;line-height:1}
-.tile.dora::before{top:-4px;right:-3px;font-size:8px;animation:doraSparkle 4s ease-in-out infinite}
-.tile.dora::after{content:none}
-@keyframes doraGlow{
-  0%,100%{box-shadow:0 0 2px 0 rgba(255,193,7,.12);filter:brightness(1)}
-  50%{box-shadow:0 0 4px 1px rgba(255,193,7,.28);filter:brightness(1.02)}}
-@keyframes doraSparkle{
-  0%,100%{opacity:.08;transform:scale(.7) rotate(0deg)}
-  50%{opacity:.38;transform:scale(1) rotate(10deg)}}
+/* ドラ・赤5は枠も文字も星も付けず、牌面の光沢だけで示す。
+   暖色寄りの象牙色＋上部のつや＋斜めのハイライトがゆっくり走る */
+.tile.dora{background:linear-gradient(165deg,#fffdf0,#fff3c4 55%,#f0da96);
+  box-shadow:inset 1px 1px 2px rgba(255,255,255,.95),inset -2px -3px 5px rgba(150,105,20,.28),0 0 5px rgba(255,193,7,.30)}
+#mobileHand button.dora{background:
+  radial-gradient(ellipse at 28% 7%,rgba(255,255,255,.98),rgba(255,255,255,0) 44%),
+  linear-gradient(145deg,#fffdf0 0%,#fff6d2 40%,#f6e3a6 80%,#ecd28a 100%)}
+.tile.dora::before,#mobileHand button.dora::before{content:"";position:absolute;inset:0;z-index:3;
+  border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.18) 42%,rgba(255,255,255,.78) 50%,rgba(255,213,110,.48) 57%,transparent 68%);
+  background-size:260% 100%;background-repeat:no-repeat;
+  animation:doraSheen 3.4s ease-in-out infinite}
+.tile.dora::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 38%,transparent 60%)}
+@keyframes doraSheen{
+  0%{background-position:130% 0}
+  55%,100%{background-position:-130% 0}}
 .tile.tsumogiri{filter:brightness(.7) saturate(.65)}
 #doraWall .tile.sameTile{outline:3px solid #00e5ff;box-shadow:0 0 12px #00e5ff}
-#mobileHand button.dora{animation:doraGlow 4s ease-in-out infinite}
-#mobileHand button.dora::before{content:"✦";position:absolute;top:-5px;right:-2px;z-index:3;
-  color:#ffd54a;font-size:9px;line-height:1;pointer-events:none;
-  text-shadow:0 0 2px rgba(255,213,74,.45);
-  animation:doraSparkle 4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){
-  .tile.dora,#mobileHand button.dora,.tile.dora::before,.tile.dora::after,
-  #mobileHand button.dora::before{animation:none}
-  .tile.dora,#mobileHand button.dora{box-shadow:0 0 3px 0 rgba(255,193,7,.25)}
+  .tile.dora::before,#mobileHand button.dora::before{animation:none;background-position:50% 0}
 }
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
@@ -4010,57 +4008,62 @@ function applyHover(t){
 window.hoverSameTile=function(t,ownHand){
   hoverTile=t;hoverOwnHand=!!ownHand&&t!==null;applyHover(t);
 };
-/* ドラのきらめき（枠も文字も付けず、星の光を牌の周りで明滅させる） */
-let doraSparkTex=null,doraSparkles=[];
-function doraSparkleSprite(scale,phase){
-  if(!doraSparkTex){
-    const cv=document.createElement("canvas");cv.width=128;cv.height=128;
-    const cx=cv.getContext("2d");
-    const grad=cx.createRadialGradient(64,64,2,64,64,62);
-    grad.addColorStop(0,"rgba(255,255,255,.55)");
-    grad.addColorStop(0.25,"rgba(255,236,160,.28)");
-    grad.addColorStop(0.55,"rgba(255,193,7,.10)");
-    grad.addColorStop(1,"rgba(255,143,0,0)");
-    cx.fillStyle=grad;cx.fillRect(0,0,128,128);
-    cx.fillStyle="rgba(255,255,255,.35)";
-    cx.beginPath();
-    cx.moveTo(64,2);cx.quadraticCurveTo(70,52,126,64);
-    cx.quadraticCurveTo(70,76,64,126);cx.quadraticCurveTo(58,76,2,64);
-    cx.quadraticCurveTo(58,52,64,2);cx.fill();
-    doraSparkTex=new THREE.CanvasTexture(cv);
-    doraSparkTex.colorSpace=THREE.SRGBColorSpace;
-  }
-  const mat=new THREE.SpriteMaterial({map:doraSparkTex,transparent:true,
-    depthTest:false,depthWrite:false,toneMapped:false});
-  const sp=new THREE.Sprite(mat);
-  sp.scale.set(scale,scale,1);sp.renderOrder=6;
-  sp.userData={baseScale:scale,phase:phase};
-  doraSparkles.push(sp);
-  return sp;
+/* ドラ・赤5の光沢（枠も文字も星も付けず、牌面に斜めのハイライトを走らせる） */
+let doraSheenTex=null,doraSheens=[];
+function makeDoraSheenTexture(){
+  const cv=document.createElement("canvas");cv.width=256;cv.height=256;
+  const cx=cv.getContext("2d");
+  cx.beginPath();
+  if(cx.roundRect)cx.roundRect(3,3,250,250,26);else cx.rect(3,3,250,250);
+  cx.clip();
+  /* 上部のつや（横方向に一様なので、テクスチャを横へ動かしても変わらない） */
+  const gloss=cx.createLinearGradient(0,0,0,256);
+  gloss.addColorStop(0,"rgba(255,255,255,.34)");
+  gloss.addColorStop(0.38,"rgba(255,255,255,.07)");
+  gloss.addColorStop(0.62,"rgba(255,255,255,0)");
+  gloss.addColorStop(1,"rgba(255,193,7,.10)");
+  cx.fillStyle=gloss;cx.fillRect(0,0,256,256);
+  /* 斜めのハイライト帯 */
+  const band=cx.createLinearGradient(28,256,228,0);
+  band.addColorStop(0,"rgba(255,255,255,0)");
+  band.addColorStop(0.38,"rgba(255,255,255,.10)");
+  band.addColorStop(0.50,"rgba(255,255,255,.62)");
+  band.addColorStop(0.58,"rgba(255,213,110,.40)");
+  band.addColorStop(0.72,"rgba(255,255,255,0)");
+  cx.fillStyle=band;cx.fillRect(0,0,256,256);
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace;
+  tex.wrapS=THREE.RepeatWrapping;
+  return tex;
 }
-function addDoraSparkles(parent,x,y,z,scale){
-  const offs=[[0.55,0.55]];
-  offs.forEach((o,k)=>{
-    const sp=doraSparkleSprite(scale*0.16,k*2.1+x*1.7+z);
-    sp.position.set(x+o[0]*scale,y+o[1]*scale,z);
-    parent.add(sp);
-  });
+function addDoraSheen(parent,x,y,z,w,h,flat){
+  if(!doraSheenTex)doraSheenTex=makeDoraSheenTexture();
+  const tex=doraSheenTex.clone();
+  tex.needsUpdate=true;
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,
+    depthWrite:false,toneMapped:false});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+  if(flat)m.rotation.x=-Math.PI/2;
+  m.position.set(x,y,z);
+  m.renderOrder=6;
+  m.userData={phase:(Math.abs(x*1.7+z*2.3)%1)};
+  doraSheens.push(m);
+  parent.add(m);
+  return m;
 }
-let sparkleAnimAt=0;
-function animateDoraSparkles(now){
-  if(!doraSparkles.length||glLost||glDisposed)return;
-  if(now-sparkleAnimAt<66){requestAnimationFrame(animateDoraSparkles);return;}
-  sparkleAnimAt=now;
+let sheenAnimAt=0;
+function animateDoraSheens(now){
+  if(!doraSheens.length||glLost||glDisposed)return;
+  if(now-sheenAnimAt<50){requestAnimationFrame(animateDoraSheens);return;}
+  sheenAnimAt=now;
   const t=now/1000;
-  doraSparkles.forEach(sp=>{
-    const pulse=0.5+0.5*Math.sin(t*1.2+sp.userData.phase);
-    const sc=sp.userData.baseScale*(0.85+0.2*pulse);
-    sp.scale.set(sc,sc,1);
-    sp.material.opacity=0.08+0.20*pulse;
-    sp.material.rotation=t*0.12+sp.userData.phase;
+  doraSheens.forEach(m=>{
+    const p=((t/3.4)+m.userData.phase)%1;
+    /* 周期の前半でハイライトが走り、後半は静止（つやだけ残る） */
+    m.material.map.offset.x=p<0.55?1-(p/0.55)*2:-1;
   });
   requestRender();
-  requestAnimationFrame(animateDoraSparkles);
+  requestAnimationFrame(animateDoraSheens);
 }
 /* 自家手牌も本物の3D牌にする。角丸BoxGeometryに厚みを持たせ、
    牌面は高解像度テクスチャ、背と上端は橙、側面は象牙色にする。
@@ -4397,7 +4400,7 @@ function initGL(){
     Object.values(faceMats).forEach(m=>{m.map.needsUpdate=true;});
     Object.values(ownFaceMats).forEach(m=>{m.map.needsUpdate=true;});
     if(centerTex)centerTex.needsUpdate=true;
-    if(doraSparkTex)doraSparkTex.needsUpdate=true;
+    if(doraSheenTex)doraSheenTex.needsUpdate=true;
     renderer.setPixelRatio(pixelRatio());
     renderer.setSize(stage.clientWidth,stage.clientHeight);
     try{render3D();}catch(err){console.error(err);showGlError(err.message);}
@@ -4538,7 +4541,7 @@ function render3D(){
   Object.values(ownFrameCache).forEach(c=>sharedMat.add(c.mat));
   [coneMat,lastCallPlateMat,calledFrameMat,stickBodyMat,stickDotMat,stickCapMat]
     .forEach(m=>sharedMat.add(m));
-  const sharedTex=new Set([centerTex,doraSparkTex,
+  const sharedTex=new Set([centerTex,doraSheenTex,
     ...Object.values(faceMats).map(m=>m.map),
     ...Object.values(ownFaceMats).map(m=>m.map),
     ...nameSprites.map(sp=>sp.userData.tex),
@@ -4554,7 +4557,7 @@ function render3D(){
     });
   });
   while(dynGroup.children.length)dynGroup.remove(dynGroup.children[0]);
-  handMeshes=[];hoverMesh=null;hoverTargets=[];doraSparkles=[];
+  handMeshes=[];hoverMesh=null;hoverTargets=[];doraSheens=[];
   drawCenter();
   const doraSet=new Set(doraIndicators().map(doraFromIndicator));
   const isDora3D=t=>isAkaTile(t)||doraSet.has(baseTile(t));
@@ -4593,7 +4596,7 @@ function render3D(){
       const rz=mobileRiver?3.15+row*1.14:3.12+row*1.09;
       m.position.set(rx,TILE_D*riverScale/2+0.01,rz);
       g.add(m);
-      if(isDora3D(t))addDoraSparkles(g,rx,0.62,rz,0.72*riverScale);
+      if(isDora3D(t))addDoraSheen(g,rx,TILE_D*riverScale+0.03,rz,TILE_W*riverScale*0.96,TILE_H*riverScale*0.96,true);
       const hl=new THREE.Mesh(plateGeo(TILE_W*riverScale+0.16,0.03,TILE_H*riverScale+0.16),hoverPlateMat);
       hl.position.set(rx,0.008,rz);hl.visible=false;g.add(hl);
       regHover(m,t,hl);
@@ -4656,7 +4659,7 @@ function render3D(){
           const isCalledHighlight=isLastCall&&k===calledIdx;
           m.position.set(x+w/2,TILE_D/2+0.01+(isCalledHighlight?0.07:0),mz);
           g.add(m);
-          if(!isBack&&isDora3D(t))addDoraSparkles(g,x+w/2,0.58,mz,0.62);
+          if(!isBack&&isDora3D(t))addDoraSheen(g,x+w/2,TILE_D+0.03+(isCalledHighlight?0.07:0),mz,(k===calledIdx?TILE_H:TILE_W)*0.96,(k===calledIdx?TILE_W:TILE_H)*0.96,true);
           if(!isBack){
             const hl=new THREE.Mesh(plateGeo(w+0.18,0.03,1.06),hoverPlateMat);
             hl.position.set(x+w/2,0.008,mz);hl.visible=false;g.add(hl);
@@ -4712,7 +4715,7 @@ function render3D(){
         const hl=ownFrame(0x00e5ff,0.07,0.09,0.030);
         hl.visible=false;m.add(hl);
         regHover(m,o.t,hl);
-        if(isDora3D(o.t))addDoraSparkles(m,0,0,OWN_D/2+0.10,1.15);
+        if(isDora3D(o.t))addDoraSheen(m,0,0,OWN_D/2+0.012,OWN_W*0.96,OWN_H*0.96,false);
         if(o.t===recTile&&(G.phase==="playerTurn"||REPLAY)){
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
           m.add(gold);
@@ -4738,7 +4741,7 @@ function render3D(){
   }
   applyHover(hoverTile);
   requestRender();
-  if(doraSparkles.length)requestAnimationFrame(animateDoraSparkles);
+  if(doraSheens.length)requestAnimationFrame(animateDoraSheens);
 }
 function renderDoraWall(){
   const el=document.getElementById("doraWall");
