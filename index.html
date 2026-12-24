@@ -201,7 +201,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      卓の下部に重ね、スクロールしても下端に貼り付く */
   #mobileHand{display:flex;gap:0;align-items:flex-end;position:sticky;bottom:0;z-index:45; /* ツモ牌以外は密着（ツモ牌だけmargin-leftで離す） */
     margin-top:calc(-7vw - 30px); /* 手牌そのものを卓の下部に重ね、盤と手牌の間の余白をなくす（牌の高さ≒10vwの約7割が卓に被る） */
-    width:100%;padding:30px 6px calc(6px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼の逃げ場。左右6pxで端の牌が切れないようにする */
+    width:100%;padding:30px 6px calc(26px + env(safe-area-inset-bottom)); /* 上30pxは推奨▼、下26pxは推奨%の逃げ場（常時確保して高さを固定）。左右6pxで端の牌が切れないようにする */
     background:linear-gradient(180deg,rgba(6,40,26,0) calc(100% - 20px),rgba(6,40,26,.92));box-shadow:none}
   #mobileHand.riichiArmed{background:linear-gradient(180deg,rgba(90,10,10,0) calc(100% - 20px),rgba(90,10,10,.94))}
   #mobileHand button{position:relative;flex:1 1 0;min-width:0;aspect-ratio:40/56;padding:0;border:2px solid #3d2c12;border-top:8px solid #e8890c;border-right:4px solid #e7dbc2;
@@ -225,6 +225,11 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   #mobileHand button.rec{outline:3px solid #ffb300;outline-offset:-1px;transform:translateY(-5px);box-shadow:0 0 0 2px #7a4d00,3px 7px 12px rgba(0,0,0,.55),0 4px 12px #ffb300aa}
   #mobileHand .recMark{position:absolute;left:50%;top:-22px;transform:translateX(-50%);z-index:2;
     font-size:18px;line-height:1;color:#ffb300;text-shadow:0 1px 2px #000,0 0 6px #ffb300;pointer-events:none}
+  /* 推奨%（上位3位）: 牌の下に小さなピルで出す。1位だけ金地 */
+  #mobileHand .recProb{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);z-index:4;
+    padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
+    font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none}
+  #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
   #mobileHand button.forbidden{opacity:.42}
   #mobileHand button:disabled{cursor:default;color:inherit}
   #mobileHand button:active{transform:translateY(2px)}
@@ -1703,6 +1708,32 @@ function computeRecommendedTile(){
 function recommendedTile(){
   if(!recVisible())return null;
   return computeRecommendedTile();
+}
+/* 手牌の下に出す推奨%（上位3位）。Miai確率があるときだけ返す
+   （向聴・受け入れ推奨のときは%がないので出さない）。
+   牌譜振り返りでは対局中に記録した確率を使う */
+function recTop3Probs(){
+  if(!recVisible()||!G||!G.lastCandidates||!G.lastCandidates.length)return [];
+  var rows;
+  if(REPLAY){
+    var dec=G.replayDecision||{};
+    var probOf=function(tile){
+      if(tile===dec.rec&&dec.recProb!=null)return dec.recProb;
+      if(tile===dec.chosen&&dec.chosenProb!=null)return dec.chosenProb;
+      var c=(dec.candidates||[]).filter(function(x){return x.tile===tile;})[0];
+      return c?c.miaiProb:null;
+    };
+    rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:probOf(cd.tile)};});
+  }else{
+    if(G.phase!=="playerTurn"||!miaiTopFresh())return [];
+    rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
+  }
+  rows=rows.filter(function(r){return r.prob!=null&&isFinite(r.prob);});
+  rows.sort(function(a,b){return b.prob-a.prob;});
+  return rows.slice(0,3).map(function(r,i){return {tile:r.tile,prob:r.prob,rank:i+1};});
+}
+function recProbText(prob){
+  return (prob*100).toFixed(prob>=0.1?0:1)+"%";
 }
 
 /* ===== 1手戻す（スナップショット方式・複数回可） =====
@@ -4538,6 +4569,21 @@ function drawCall(sp,text,kind){
   sp.scale.set(kind==="win"?1.95:1.55,kind==="win"?0.65:0.52,1);
   sp.userData.tex.needsUpdate=true;sp.visible=true;
 }
+/* 推奨%ラベル（上位3位）: 自家手牌の牌の下に出す小さなピル。1位だけ金地 */
+function makeRecProbSprite(text,rank){
+  const cv=document.createElement("canvas");cv.width=256;cv.height=96;
+  const cx=cv.getContext("2d");
+  cx.fillStyle=rank===1?"rgba(255,179,0,0.96)":"rgba(8,32,22,0.88)";
+  cx.strokeStyle=rank===1?"#7a4d00":"rgba(255,255,255,0.55)";cx.lineWidth=5;
+  cx.beginPath();cx.roundRect(28,14,200,68,34);cx.fill();cx.stroke();
+  cx.fillStyle=rank===1?"#241a00":"#fff";
+  cx.font="800 54px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
+  cx.fillText(text,128,50);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
+  return sp;
+}
 function drawCenter(){
   if(!centerCanvas||!G||!G.players)return;
   const key=[G.scores.join(","),G.dealer,roundLabel(),G.wall.length].join("|");
@@ -5006,6 +5052,8 @@ function render3D(){
       band.position.set(0,OWN_Y,OWN_Z).addScaledVector(faceNormal,-0.50);
       band.rotation.x=OWN_TILT;
       g.add(band);
+      const recProbs={};const recProbMarked=new Set();
+      recTop3Probs().forEach(r=>{recProbs[r.tile]=r;});
       tiles.forEach((o,k)=>{
         const m=ownTile(o.t);
         const gapOffset=(o.sel==="drawn")?OWN_DRAW_GAP/2:-OWN_DRAW_GAP/2;
@@ -5017,6 +5065,16 @@ function render3D(){
         hl.visible=false;m.add(hl);
         regHover(m,o.t,hl);
         if(isDora3D(o.t))addDoraSheen(m,0,0,OWN_D/2+0.012,OWN_W*0.96,OWN_H*0.96,false);
+        /* 推奨%（上位3位）を牌の下に。同種牌が複数あっても1枚だけに出す */
+        const rp=recProbs[o.t];
+        if(rp&&!recProbMarked.has(o.t)){
+          recProbMarked.add(o.t);
+          const sp=makeRecProbSprite(recProbText(rp.prob),rp.rank);
+          sp.position.copy(m.position)
+            .addScaledVector(upDir,-(OWN_H/2+0.26))
+            .addScaledVector(faceNormal,OWN_D/2+0.06);
+          g.add(sp);
+        }
         if(o.t===recTile&&(G.phase==="playerTurn"||REPLAY)){
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
           m.add(gold);
@@ -5072,18 +5130,23 @@ function renderMobileHand(){
       :G.lastCandidates[0].tile))
     :null;
   let recMarked=false; /* 推奨カーソル（金枠＋▼）は同種牌が複数あっても1枚だけに出す */
+  const recProbs={};const recProbMarked=new Set();
+  recTop3Probs().forEach(r=>{recProbs[r.tile]=r;});
   const btn=(t,sel,drawn)=>{
     const name=tileName(t);
     const isRec=t===recTile&&!recMarked;
     if(isRec)recMarked=true;
+    const rp=(recProbs[t]&&!recProbMarked.has(t))?recProbs[t]:null;
+    if(rp)recProbMarked.add(t);
     const isDora=isDoraTile(t);
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
       (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
-      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(isRec?"（推奨）":"")+(isDora?"（ドラ）":"")+'" title="'+name+'" '+
+      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(isDora?"（ドラ）":"")+'" title="'+name+'" '+
       'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
+      (rp?'<span class="recProb rank'+rp.rank+'" aria-hidden="true">'+recProbText(rp.prob)+"</span>":"")+
       tileSVG(t)+"</button>";
   };
   let html=p.hand.map((t,idx)=>btn(t,idx,false)).join("");
