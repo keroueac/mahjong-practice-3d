@@ -19,7 +19,8 @@ h1{font-size:24px;margin:4px 0;letter-spacing:.08em}
 /* デスクトップは卓が主役: 横長の画角で上下の緑の余白を削り、
    画面の高さに収まる範囲で最大化する（幅は高さ上限×比率で頭打ち） */
 #stage{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px #000a;background:#0b4229;aspect-ratio:1.22/1;width:min(100%,calc((100dvh - 175px)*1.22));margin-inline:auto}
-#stage canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+#stage{touch-action:manipulation}
+#stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
 #glFallback{position:absolute;inset:0;z-index:6;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:#fff;line-height:1.8;background:rgba(5,35,24,.94)}
 #doraWall{position:absolute;top:10px;left:10px;z-index:5;pointer-events:none;background:rgba(5,35,24,.74);border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 6px 7px;box-shadow:0 6px 18px #0008;color:#fff}
 #doraWall .doraTiles{display:flex;gap:1px;align-items:flex-end}
@@ -4150,12 +4151,14 @@ let renderer,scene,camera,dynGroup,centerTex,centerCanvas,nameSprites=[],callSpr
    1フレーム描く（オンデマンド描画）。常時再描画＋高DPR＋大きな影が
    WebGLコンテキスト喪失（真っ白／エラー表示）の主因だった */
 let renderQueued=false,glLost=false,glDisposed=false,shadowDirty=true,centerKey="";
+let stageResizeCheck=null; /* initGLが登録。描画前にstageとcanvasのサイズずれを直す */
 function requestRender(){
   if(!glOK||glLost||glDisposed||!renderer||renderQueued)return;
   renderQueued=true;
   requestAnimationFrame(()=>{
     renderQueued=false;
     if(!glOK||glLost||glDisposed||!renderer)return;
+    if(stageResizeCheck)stageResizeCheck();
     try{
       if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false;}
       renderer.render(scene,camera);
@@ -4662,8 +4665,7 @@ function initGL(){
     Object.values(ownFaceMats).forEach(m=>{m.map.needsUpdate=true;});
     if(centerTex)centerTex.needsUpdate=true;
     if(doraSheenTex)doraSheenTex.needsUpdate=true;
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(stage.clientWidth,stage.clientHeight);
+    if(stageResizeCheck)stageResizeCheck(true);
     try{render3D();}catch(err){console.error(err);showGlError(err.message);}
     requestRender();
   });
@@ -4717,12 +4719,17 @@ function initGL(){
   const callPos=[[-7.0,0.5,6.35],[7.4,1.78,-4.6],[0,1.78,-8.0],[-7.4,1.78,-4.6]];
   for(let i=0;i<4;i++){const sp=makeCallSprite();sp.position.set(callPos[i][0],callPos[i][1],callPos[i][2]);scene.add(sp);callSprites.push(sp);}
   dynGroup=new THREE.Group();scene.add(dynGroup);
-  let wasMobileHand=null;
-  const resize=()=>{
-    const w=stage.clientWidth,h=stage.clientHeight;
+  let wasMobileHand=null,lastStageW=0,lastStageH=0,lastPixelRatio=0;
+  const resize=(force)=>{
+    const w=stage.clientWidth,h=stage.clientHeight,pr=pixelRatio();
     if(!w||!h)return;
-    renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(w,h);camera.aspect=w/h;
+    if(!force&&w===lastStageW&&h===lastStageH&&pr===lastPixelRatio)return;
+    lastStageW=w;lastStageH=h;lastPixelRatio=pr;
+    renderer.setPixelRatio(pr);
+    /* updateStyle=false: canvasの表示サイズはCSS（stageいっぱい）に任せる。
+       px指定のインラインサイズが残ると、回転やURLバーの伸縮でstageと
+       ずれたときにcanvasがはみ出して卓が拡大表示されたままになる */
+    renderer.setSize(w,h,false);camera.aspect=w/h;
     /* スマホ縦画面ではカメラを寄せて上寄りの画角にし、河の牌面が大きく読めるようにする
        （自家手牌は下の手牌バーに出すので、卓の手前側の縁は少し切れてよい。
         左右の他家手牌・名前バッジ・自家副露は画面内に残る寄せ具合） */
@@ -4744,7 +4751,14 @@ function initGL(){
     wasMobileHand=mobileHand;
     requestRender();
   };
-  new ResizeObserver(resize).observe(stage);resize();
+  new ResizeObserver(()=>resize()).observe(stage);
+  /* ResizeObserverの取りこぼし対策: 回転・URLバー伸縮・ピンチ後の
+     レイアウト変化でも拾い、描画前にも照合してずれを自己修復する */
+  window.addEventListener("resize",()=>resize());
+  window.addEventListener("orientationchange",()=>setTimeout(()=>resize(),60));
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",()=>resize());
+  stageResizeCheck=(force)=>resize(force);
+  resize();
   /* 自家手牌クリック／ホバー */
   const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
   const pick=e=>{
