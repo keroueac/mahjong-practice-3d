@@ -43,6 +43,15 @@ h1{font-size:24px;margin:4px 0;letter-spacing:.08em}
 .roundResultHand .meldTiles .tile{width:34px;height:48px}
 .roundResultYaku{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:12px auto 2px}
 .roundResultYaku span{background:#fff;border:1px solid #d8c88f;border-radius:999px;padding:5px 11px;font-size:15px;font-weight:800;color:#5b4710}
+/* 役の明細: 役名と翻数を1行ずつ、合計・符・支払い内訳まで出す */
+.roundResultDetail{margin:12px auto 2px;max-width:440px;text-align:left;background:rgba(255,255,255,.72);border:1px solid #d8c88f;border-radius:14px;padding:10px 16px}
+.roundResultDetail .row{display:flex;justify-content:space-between;gap:16px;padding:3px 0;font-size:16px}
+.roundResultDetail .row .han{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.roundResultDetail .row.total{border-top:1px solid #d8c88f;margin-top:5px;padding-top:7px;font-weight:900}
+.roundResultDetail .pay{border-top:1px dashed #d8c88f;margin-top:7px;padding-top:7px;font-size:14px;color:#4c6355;line-height:1.65}
+.roundResultWinnerName{font-size:19px;font-weight:900;color:#173d29;margin-top:14px}
+/* リーチ宣言牌は横向き（2D河表示用。3D河は牌自体を回す） */
+.tile.riichiDiscard{transform:rotate(-90deg);margin:0 7px}
 .roundResultScore{font-size:clamp(24px,4vw,36px);font-weight:900;color:#b42318;margin-top:10px;line-height:1.3}
 .roundResultMeta{font-size:13px;color:#5d6d61;line-height:1.6;margin-top:3px}
 .roundResultMoves{margin:14px auto 0;max-width:560px;text-align:left;border-top:1px solid #d8c88f}
@@ -299,7 +308,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれます。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -2242,7 +2251,11 @@ function doDiscard(i,sel){
   if(G.lastCall&&G.lastCall.player===i)G.lastCall=null;
   p.discards.push(tile);p.discardHistory.push(tile);
   if(!p.discardMeta)p.discardMeta=[];
-  p.discardMeta.push({tsumogiri:sel==="drawn",riichi:wasRiichiPending});
+  /* リーチ宣言牌は河で横向きにする。宣言牌が鳴かれて河から消えた場合は、
+     次の捨て牌を横向きにしてリーチ中であることが分かるようにする */
+  var sideways=wasRiichiPending||!!p.riichiSidewaysPending;
+  p.riichiSidewaysPending=false;
+  p.discardMeta.push({tsumogiri:sel==="drawn",riichi:sideways});
   G.lastDiscard={player:i,tile:tile,tsumogiri:sel==="drawn"};
   mjaiPush({type:"dahai",actor:i,pai:mjaiTile(tile),tsumogiri:sel==="drawn"});
   if(p.riichiPending){p.riichiPending=false;p.ippatsu=true;mjaiPush({type:"reach_accepted",actor:i});}
@@ -2482,7 +2495,11 @@ function executeCall(i,discarder,tile,opt){
   var p=G.players[i],dp=G.players[discarder];
   opt.use.forEach(function(t){p.hand.splice(p.hand.indexOf(t),1);});
   var di=dp.discards.lastIndexOf(tile);
-  if(di>=0){dp.discards.splice(di,1);if(dp.discardMeta)dp.discardMeta.splice(di,1);}
+  if(di>=0){
+    var removedMeta=dp.discardMeta?dp.discardMeta[di]:null;
+    dp.discards.splice(di,1);if(dp.discardMeta)dp.discardMeta.splice(di,1);
+    if(removedMeta&&removedMeta.riichi)dp.riichiSidewaysPending=true;
+  }
   var type=opt.kind==="kan"?"minkan":opt.kind;
   var meldTilesArr=opt.use.concat([tile]).sort(tileSort);
   var meldIndex=p.melds.length;
@@ -2864,7 +2881,7 @@ function captureWinResult(base,winner,res,tsumo,discarder,winTile,total){
     }),
     riichi:!!p.riichi,yaku:yaku,fu:res.fu,han:res.han,
     yakuman:!!res.yakuman,countedYakuman:!!res.countedYakuman,
-    label:res.label||"",total:total,
+    label:res.label||"",total:total,points:res.points||null,
     doraHan:res.doraHan||0,uraHan:res.uraHan||0,akaHan:res.akaHan||0});
 }
 function settleWin(winner,res,tsumo,discarder){
@@ -2950,6 +2967,7 @@ function declareMultipleRon(winners,discarder,tile,extra){
         .concat(x.res.uraHan?[{name:"裏ドラ",han:x.res.uraHan}]:[]),
       label:x.res.label||"",yakuman:!!x.res.yakuman,
       countedYakuman:!!x.res.countedYakuman,
+      points:x.res.points||null,riichi:!!G.players[x.winner].riichi,
       hand:G.players[x.winner].hand.slice(),
       melds:(G.players[x.winner].melds||[]).map(function(m){
         return {type:m.type,tiles:m.tiles.slice(),open:!!m.open};
@@ -3831,7 +3849,9 @@ function render(){
     html+='<div class="river"><div class="discards">'+p.discards.map(function(t,k){
         var meta=p.discardMeta&&p.discardMeta[k];
         var h=tileHtml(t,true,true);
-        return meta&&meta.tsumogiri?h.replace('class="tile ','class="tile tsumogiri '):h;
+        var cls="tile"+(meta&&meta.tsumogiri?" tsumogiri":"")+
+          (meta&&meta.riichi?" riichiDiscard":"")+" ";
+        return h.replace('class="tile ','class="'+cls);
       }).join("")+"</div></div>";
     if(i===0){
       var recTile=(recVisible()&&G.phase==="playerTurn"&&G.lastCandidates&&G.lastCandidates.length)?G.lastCandidates[0].tile:null;
@@ -4614,19 +4634,41 @@ function render3D(){
        隣の席の河とも角で重ならない */
     const mobileRiver=window.matchMedia("(max-width:640px)").matches;
     const riverScale=mobileRiver?1.26:1.20;
+    const riverGapX=mobileRiver?0.81:0.78;
+    const riverGapZ=mobileRiver?1.14:1.09;
+    /* リーチ宣言牌は横向きで幅が広くなる分、その段の後続牌をずらす。
+       段ごとに全体幅で中央寄せし、隣の席の河へはみ出さないようにする */
+    const riverPos=[];
+    for(let rowStart=0;rowStart<p.discards.length;rowStart+=6){
+      const rowTiles=p.discards.slice(rowStart,rowStart+6);
+      const slotW=rowTiles.map((t,j)=>{
+        const meta=p.discardMeta&&p.discardMeta[rowStart+j];
+        return (meta&&meta.riichi)
+          ?TILE_H*riverScale+(riverGapX-TILE_W*riverScale):riverGapX;
+      });
+      let cursor=-slotW.reduce((a,b)=>a+b,0)/2;
+      rowTiles.forEach((t,j)=>{
+        riverPos[rowStart+j]={x:cursor+slotW[j]/2,
+          z:(mobileRiver?3.15:3.12)+Math.floor(rowStart/6)*riverGapZ};
+        cursor+=slotW[j];
+      });
+    }
     p.discards.forEach((t,k)=>{
-      const col=k%6,row=Math.floor(k/6);
       const meta=p.discardMeta&&p.discardMeta[k];
       const tsumogiri=!!(meta&&meta.tsumogiri);
+      const sideways=!!(meta&&meta.riichi); /* リーチ宣言牌は横向き */
       const m=faceTile(t,tsumogiri); /* ツモ切りは暗く、手出しは明るく */
+      m.rotation.order="YXZ";
+      if(sideways)m.rotation.y=Math.PI/2; /* 牌の頭を左へ向ける */
       m.rotation.x=-Math.PI/2;
       m.scale.set(riverScale,riverScale,riverScale);
-      const rx=(col-2.5)*(mobileRiver?0.81:0.78);
-      const rz=mobileRiver?3.15+row*1.14:3.12+row*1.09;
+      const rx=riverPos[k].x,rz=riverPos[k].z;
       m.position.set(rx,TILE_D*riverScale/2+0.01,rz);
       g.add(m);
-      if(isDora3D(t))addDoraSheen(g,rx,TILE_D*riverScale+0.03,rz,TILE_W*riverScale*0.96,TILE_H*riverScale*0.96,true);
-      const hl=new THREE.Mesh(plateGeo(TILE_W*riverScale+0.16,0.03,TILE_H*riverScale+0.16),hoverPlateMat);
+      const faceW=(sideways?TILE_H:TILE_W)*riverScale;
+      const faceH=(sideways?TILE_W:TILE_H)*riverScale;
+      if(isDora3D(t))addDoraSheen(g,rx,TILE_D*riverScale+0.03,rz,faceW*0.96,faceH*0.96,true);
+      const hl=new THREE.Mesh(plateGeo(faceW+0.16,0.03,faceH+0.16),hoverPlateMat);
       hl.position.set(rx,0.008,rz);hl.visible=false;g.add(hl);
       regHover(m,t,hl);
     });
@@ -4841,6 +4883,45 @@ function renderMobileHand(){
   window.addEventListener("pointerup",clear);
   window.addEventListener("pointercancel",clear);
 })();
+/* 和了者1人分の明細: 手牌＋役ごとの翻数＋合計・符＋支払い内訳＋点数。
+   isHead は本場・供託を受け取る和了者（単独和了／ダブロンの頭ハネ） */
+function winDetailHtml(r,w,isHead){
+  const melds=(w.melds||[]).map(m=>
+    '<span class="meldSep"></span><span class="meldTiles">'+
+    m.tiles.map(t=>tileHtml(t,true,true)).join("")+"</span>").join("");
+  const hand=(w.hand||[]).map(t=>tileHtml(t,false,true)).join("");
+  const winTile=tileHtml(r.winTile,false,true).replace('class="tile ','class="tile winTile ');
+  const rows=(w.yaku||[]).map(y=>
+    '<div class="row"><span>'+esc(y.name)+'</span><span class="han">'+
+    (w.yakuman?"役満":y.han?y.han+"翻":"")+"</span></div>").join("");
+  const hanSum=(w.yaku||[]).reduce((a,y)=>a+(y.han||0),0);
+  const totalRow='<div class="row total"><span>合計</span><span class="han">'+
+    (w.yakuman?"役満":hanSum+"翻"+(w.countedYakuman?"（数え役満）":""))+"</span></div>";
+  const fuRow=w.yakuman?""
+    :'<div class="row"><span>符</span><span class="han">'+w.fu+"符</span></div>"+
+     (w.label?'<div class="row"><span>点数区分</span><span class="han">'+esc(w.label)+"</span></div>":"");
+  const pts=w.points||{};
+  const honba=isHead?r.honba:0,sticks=isHead?r.sticks:0;
+  const pay=[];
+  if(r.kind==="tsumo"){
+    if(pts.allPay!=null)
+      pay.push("全員から "+(pts.allPay+honba*100).toLocaleString()+"点ずつ");
+    else if(pts.dealerPay!=null)
+      pay.push("親から "+(pts.dealerPay+honba*100).toLocaleString()+
+        "点・子から "+(pts.otherPay+honba*100).toLocaleString()+"点ずつ");
+  }else if(pts.ronPay!=null){
+    pay.push(esc(G.players[r.discarder].name)+"から "+
+      (pts.ronPay+honba*300).toLocaleString()+"点");
+  }
+  if(honba)pay.push(honba+"本場分 "+(honba*300).toLocaleString()+"点込み");
+  if(sticks)pay.push("供託 "+sticks+"本（"+(sticks*1000).toLocaleString()+"点）取得");
+  const payHtml=pay.length?'<div class="pay">'+pay.join("<br>")+"</div>":"";
+  return '<div class="roundResultHand" aria-label="和了手牌">'+hand+melds+winTile+"</div>"+
+    '<div class="roundResultDetail" aria-label="役の明細">'+rows+totalRow+fuRow+payHtml+"</div>"+
+    '<div class="roundResultScore">'+
+      (w.yakuman?"役満":w.countedYakuman?"数え役満":w.fu+"符 "+w.han+"翻"+(w.label?" "+esc(w.label):""))+
+      "　"+w.total.toLocaleString()+"点</div>";
+}
 function renderRoundResult(){
   const el=document.getElementById("roundResult");
   if(!el)return;
@@ -4887,26 +4968,15 @@ function renderRoundResult(){
     sub=r.kind==="ron"
       ?esc(G.players[r.discarder].name)+"から "+tileName(r.winTile)
       :tileName(r.winTile)+" ツモ";
-    const melds=(r.melds||[]).map(m=>
-      '<span class="meldSep"></span><span class="meldTiles">'+
-      m.tiles.map(t=>tileHtml(t,true,true)).join("")+"</span>").join("");
-    const hand=(r.hand||[]).map(t=>tileHtml(t,false,true)).join("");
-    const winTile=tileHtml(r.winTile,false,true).replace('class="tile ','class="tile winTile ');
-    body='<div class="roundResultHand" aria-label="和了手牌">'+hand+melds+winTile+"</div>"+
-      '<div class="roundResultYaku">'+(r.yaku||[]).map(y=>
-        "<span>"+esc(y.name)+(y.han&&!(r.yakuman&&y.han>=13)?" "+y.han+"翻":"")+"</span>").join("")+"</div>"+
-      '<div class="roundResultScore">'+
-        (r.yakuman?"役満":r.countedYakuman?"数え役満":r.fu+"符 "+r.han+"翻"+(r.label?" "+esc(r.label):""))+
-        "　"+r.total.toLocaleString()+"点</div>"+
-      ((r.winners&&r.winners.length>1)
-        ?'<div class="roundResultMeta">'+r.winners.map(w=>
-            esc(G.players[w.winner].name)+"："+
-            (w.yakuman?"役満":w.countedYakuman?"数え役満":w.fu+"符 "+w.han+"翻")+
-            " "+w.total.toLocaleString()+"点").join("　")+"</div>"
-        :"")+
+    const winners=(r.winners&&r.winners.length>1)?r.winners:[r];
+    body=winners.map((w,k)=>
+      (winners.length>1
+        ?'<div class="roundResultWinnerName">'+esc(G.players[w.winner].name)+"</div>":"")+
+      winDetailHtml(r,w,k===0)).join("")+
       '<div class="roundResultMeta">表示牌 '+
         (r.doraInds||[]).map(tileName).join(" ")+
-        (r.riichi?"　裏ドラ表示 "+(r.uraInds||[]).map(tileName).join(" "):"")+
+        ((r.riichi||winners.some(w=>w.riichi))
+          ?"　裏ドラ表示 "+(r.uraInds||[]).map(tileName).join(" "):"")+
         (r.honba||r.sticks?"　（"+r.honba+"本場・供託"+r.sticks+"込み）":"")+"</div>";
   }
   let finalHtml="";
