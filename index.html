@@ -1709,8 +1709,10 @@ function recommendedTile(){
   if(!recVisible())return null;
   return computeRecommendedTile();
 }
-/* 手牌の下に出す推奨%（上位3位）。Miai確率があればそれを、
-   推論中・未接続のときは受け入れ枚数の割合を返す（%が常に見えるように）。
+/* 手牌の下に出す推奨%（上位3位）。Miai確率があればそれを出す。
+   Miai推論中・読み込み中は%を出さない（受け入れ割合を先に出すと、
+   推論完了時に別の%へ一瞬で切り替わって見えるため）。
+   Miaiが使えないと確定したときだけ受け入れ枚数の割合を出す。
    牌譜振り返りでは対局中に記録した確率を使う */
 function recTop3Probs(){
   if(!recVisible()||!G||!G.lastCandidates||!G.lastCandidates.length)return [];
@@ -1728,13 +1730,16 @@ function recTop3Probs(){
     if(G.phase!=="playerTurn")return [];
     if(miaiTopFresh()){
       rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
-      /* Miai確率が候補に1つも付かない場合は下の受け入れ割合に落とす */
+      /* 推論済みなのにMiai確率が候補に1つも付かない場合は下の受け入れ割合に落とす
+         （この局面ではもう切り替わらないので一瞬の差し替えにはならない） */
       if(!rows.some(function(r){return r.prob!=null&&isFinite(r.prob);}))rows=null;
+    }else if(!(typeof MIAI!=="undefined"&&MIAI&&MIAI.failed)){
+      /* Miai推論中・読み込み中: %は出さず、推論完了後にMiai確率だけを出す */
+      return [];
     }
     if(!rows){
-      /* Miai推論中・未接続でも%が見えるよう、向聴・受け入れ順の上位3位に
-         受け入れ枚数の割合を出す（候補カード側の注記で推奨の出典は明示済み）。
-         推論が終わればMiai確率に自動で切り替わる */
+      /* Miaiが使えないと確定したときだけ、向聴・受け入れ順の上位3位に
+         受け入れ枚数の割合を出す（候補カード側の注記で推奨の出典は明示済み） */
       var total=G.lastCandidates.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
       return G.lastCandidates.slice(0,3).map(function(cd,i){
         return {tile:cd.tile,prob:total>0?(cd.ukeire||0)/total:0,rank:i+1};
@@ -1910,7 +1915,7 @@ function mjaiPush(ev){
     }
   }).catch(function(e){
     if(gen!==MIAI.gen)return;
-    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("infer"));updateTitleMiaiGate();
+    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("infer"));updateTitleMiaiGate();if(typeof render==="function")render();
   });
 }
 window.__miaiReady=function(client){
@@ -1942,10 +1947,10 @@ window.__miaiReady=function(client){
     if(typeof render==="function")render();
   })().catch(function(e){
     if(gen!==MIAI.gen)return;
-    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("init"));updateTitleMiaiGate();
+    MIAI.failed=true;MIAI.ready=false;MIAI.state="failed";setMiaiStatus(miaiFallbackText("init"));updateTitleMiaiGate();if(typeof render==="function")render();
   });
 };
-window.__miaiFailed=function(msg){MIAI.failed=true;MIAI.state="failed";setMiaiStatus(miaiFallbackText("load"),msg);updateTitleMiaiGate();};
+window.__miaiFailed=function(msg){MIAI.failed=true;MIAI.state="failed";setMiaiStatus(miaiFallbackText("load"),msg);updateTitleMiaiGate();if(typeof render==="function")render();};
 function miaiProbFor(tile){
   if(!miaiTopFresh())return null;
   var name=mjaiTile(tile);
