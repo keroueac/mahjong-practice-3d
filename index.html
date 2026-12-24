@@ -273,6 +273,24 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 .replayDec .ok{color:#7be495}.replayDec .ng{color:#ff9d8a}
 .replayBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .replayBtns button{padding:9px 14px;border:0;border-radius:10px;background:#145c3a;color:#fff;font-weight:bold;cursor:pointer;font-size:14px;min-height:42px}
+.replayBtns button:disabled{opacity:.45;cursor:default}
+.replayBtns button.jump{background:#7a4a12}
+.replaySummary{font-size:13px;margin-top:6px;color:#cdeef2}
+.replaySummary b{color:#ffd54f}
+.replayDec.big{background:rgba(122,32,18,.55);border:2px solid #ff8a65;border-radius:12px;padding:8px 10px}
+.replayDec.mid{background:rgba(122,84,18,.45);border:1px solid #ffca28;border-radius:12px;padding:8px 10px}
+.diffBadge{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:900;font-size:12px;vertical-align:1px}
+.diffBadge.big{background:#d84315;color:#fff}.diffBadge.mid{background:#f9a825;color:#3e2723}
+.diffBadge.small{background:#546e7a;color:#fff}.diffBadge.ok{background:#2e7d32;color:#fff}
+.replayCompare{margin:8px auto 2px;border-collapse:collapse;font-size:13px;width:100%;max-width:560px}
+.replayCompare th,.replayCompare td{border:1px solid rgba(255,255,255,.28);padding:4px 6px;text-align:center}
+.replayCompare th{background:rgba(255,255,255,.12);color:#a7ecf5}
+.replayCompare tr.chosen td{background:rgba(255,138,101,.16)}
+.replayCompare tr.rec td{background:rgba(255,213,79,.16)}
+.replayReason{margin-top:6px;text-align:left}
+.replayNotable{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.replayNotable button{padding:6px 9px;border:1px solid #ffab91;border-radius:999px;background:rgba(122,32,18,.65);color:#fff;font-weight:bold;cursor:pointer;font-size:12px}
+.replayNotable button.current{background:#d84315;outline:2px solid #ffd54f}
 /* ドラ・赤5は枠も文字も星も付けず、牌面の光沢だけで示す。
    暖色寄りの象牙色＋上部のつや＋斜めのハイライトがゆっくり走る */
 .tile.dora{background:linear-gradient(165deg,#fffdf0,#fff3c4 55%,#f0da96);
@@ -315,7 +333,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -1174,7 +1192,7 @@ function startFromTitle(){
    自分の打牌・鳴き判断は推奨（実践モードでも裏で計算）との一致を記録する。 */
 var PAIFU_KEY="mahjong3dLastPaifuV1";
 function emptyReviewStats(){
-  return {decisions:0,matches:0,callDecisions:0,callMatches:0,
+  return {decisions:0,matches:0,mismatches:0,bigDiffs:0,callDecisions:0,callMatches:0,
     vsRiichi:0,pushTenpai:0,foldSafe:0,pushOther:0,dealinRiichi:0};
 }
 function paifuSnapshot(){
@@ -1214,13 +1232,18 @@ function recordDiscardDecision(cutCheck){
   var p=G.players[0];
   if(p.riichi||!G.reviewStats)return null; /* リーチ後のツモ切りは判断に数えない */
   var rec=computeRecommendedTile();
-  var cands=(G.lastCandidates||[]).slice(0,3).map(function(cd){
-    return {tile:cd.tile,shanten:cd.shanten,ukeire:cd.ukeire};
-  });
+  var cands=(G.lastCandidates||[]).slice(0,5).map(candSummary);
   var chosenCand=(G.lastCandidates||[]).filter(function(cd){return cd.tile===cutCheck;})[0];
+  var recCand=(G.lastCandidates||[]).filter(function(cd){return cd.tile===rec;})[0];
+  var recProb=(rec!==null&&typeof miaiProbFor==="function")?miaiProbFor(rec):null;
+  var chosenProb=(typeof miaiProbFor==="function")?miaiProbFor(cutCheck):null;
   var riichiOpp=G.players.filter(function(q,i){return i!==0&&q.riichi;});
   var dec={type:"discard",chosen:cutCheck,rec:rec,
     match:rec!==null?rec===cutCheck:null,candidates:cands,
+    recCand:candSummary(recCand),chosenCand:candSummary(chosenCand),
+    recProb:recProb,chosenProb:chosenProb,
+    probGap:(recProb!=null&&chosenProb!=null)?recProb-chosenProb:null,
+    recSource:(typeof miaiTopFresh==="function"&&miaiTopFresh())?"Miai":"向聴・受け入れ",
     shantenAfter:chosenCand?chosenCand.shanten:null,vsRiichi:riichiOpp.length>0};
   G.reviewStats.decisions++;
   if(dec.match)G.reviewStats.matches++;
@@ -1231,6 +1254,12 @@ function recordDiscardDecision(cutCheck){
     if(chosenCand&&chosenCand.shanten===0)G.reviewStats.pushTenpai++;
     else if(genbutsu)G.reviewStats.foldSafe++;
     else G.reviewStats.pushOther++;
+  }
+  var sev=decisionSeverity(dec,G.lastCandidates);
+  dec.severity=sev.score;dec.severityLevel=sev.level;
+  if(dec.match===false){
+    G.reviewStats.mismatches=(G.reviewStats.mismatches||0)+1;
+    if(sev.level==="big")G.reviewStats.bigDiffs=(G.reviewStats.bigDiffs||0)+1;
   }
   return dec;
 }
@@ -1249,6 +1278,129 @@ function recordCallDecision(pc,chosenKind,chosenIndex){
   }
   return dec;
 }
+
+/* ===== 振り返り強化: 推奨との差の大きさ・理由・注目手 =====
+   差の大きさは Miai確率差（記録できた場合）・向聴差・受け入れ差・
+   リーチ相手への押し方から機械的に付ける。理由は数字からの推測説明で、
+   Miaiの内部理由ではない。 */
+function candSummary(cd){
+  if(!cd)return null;
+  var prob=(typeof miaiProbFor==="function")?miaiProbFor(cd.tile):null;
+  return {tile:cd.tile,shanten:cd.shanten,rankShanten:cd.rankShanten,
+    form:cd.form,ukeire:cd.ukeire,effective:cd.effective||[],
+    miaiProb:(prob!=null&&isFinite(prob))?prob:null};
+}
+function decisionCand(dec,which,recomputed){
+  if(!dec||dec.type!=="discard")return null;
+  var tile=(which==="rec")?dec.rec:dec.chosen;
+  if(tile===null||tile===undefined)return null;
+  var hit=(recomputed||[]).filter(function(cd){return cd.tile===tile;})[0];
+  if(hit)return {tile:hit.tile,shanten:hit.shanten,rankShanten:hit.rankShanten,
+    form:hit.form,ukeire:hit.ukeire,effective:hit.effective||[],
+    miaiProb:(which==="rec"?dec.recProb:dec.chosenProb)};
+  if(which==="rec"&&dec.recCand)return dec.recCand;
+  if(which==="chosen"&&dec.chosenCand)return dec.chosenCand;
+  var stored=(dec.candidates||[]).filter(function(c){return c.tile===tile;})[0];
+  if(stored)return stored;
+  if(which==="chosen"&&dec.shantenAfter!=null)
+    return {tile:tile,shanten:dec.shantenAfter,ukeire:null,effective:[]};
+  return {tile:tile,shanten:null,ukeire:null,effective:[]};
+}
+function decisionSeverity(dec,recomputed){
+  if(!dec||dec.match===null||dec.match===undefined)
+    return {score:0,level:"none",label:"",reasons:[]};
+  if(dec.match)return {score:0,level:"ok",label:"一致",reasons:[]};
+  var score=1,reasons=[];
+  if(dec.type==="call"){
+    score=3;
+    if(dec.advice&&dec.advice.reason)reasons.push(dec.advice.reason);
+  }else if(dec.type==="discard"){
+    var rec=decisionCand(dec,"rec",recomputed);
+    var chosen=decisionCand(dec,"chosen",recomputed);
+    var gap=(dec.probGap!=null)?dec.probGap:
+      ((dec.recProb!=null&&dec.chosenProb!=null)?dec.recProb-dec.chosenProb:null);
+    if(gap!=null&&gap>0){
+      if(gap>=0.5)score+=3;else if(gap>=0.3)score+=2;else if(gap>=0.15)score+=1;
+      if(gap>=0.05)reasons.push("Miai確率差"+Math.round(gap*100)+"pt");
+    }
+    if(rec&&chosen&&rec.shanten!=null&&chosen.shanten!=null){
+      var sd=chosen.shanten-rec.shanten;
+      if(sd>0){score+=Math.min(3,sd*2);reasons.push("向聴が"+sd+"つ戻る");}
+      else if(sd<0)reasons.push("向聴は進むが推奨と違う");
+    }
+    if(rec&&chosen&&rec.ukeire!=null&&chosen.ukeire!=null){
+      var ud=rec.ukeire-chosen.ukeire;
+      if(ud>=15)score+=2;else if(ud>=8)score+=1;
+      if(ud>0)reasons.push("受け入れが"+ud+"枚狭い");
+      else if(ud<0)reasons.push("受け入れは"+(-ud)+"枚広い");
+    }
+    if(dec.vsRiichi){
+      if(dec.genbutsu)reasons.push("リーチ相手に現物で降りた");
+      else if(chosen&&chosen.shanten===0){score+=1;reasons.push("リーチ相手に聴牌で押した");}
+      else{score+=2;reasons.push("リーチ相手に現物でない牌を押した");}
+    }
+    try{
+      if(typeof G!=="undefined"&&G&&typeof isDoraTile==="function"&&
+         isDoraTile(dec.chosen)&&dec.rec!=null&&!isDoraTile(dec.rec)){
+        score+=1;reasons.push("ドラを切っている");
+      }
+    }catch(e){}
+  }
+  var level=score>=4?"big":score>=2?"mid":"small";
+  var label=level==="big"?"差が大きい":level==="mid"?"差は中くらい":"差は小さい";
+  return {score:score,level:level,label:label,reasons:reasons};
+}
+function decisionReasonText(dec,recomputed){
+  var sev=decisionSeverity(dec,recomputed);
+  if(!dec)return "";
+  if(dec.match)return "推奨と一致しています。";
+  if(dec.type==="call")
+    return "推奨との差: "+(sev.reasons.join("、")||"鳴く／見送りの判断が推奨と逆でした")+"。";
+  var rec=decisionCand(dec,"rec",recomputed);
+  var chosen=decisionCand(dec,"chosen",recomputed);
+  var bits=sev.reasons.slice();
+  if(rec&&chosen&&rec.form&&chosen.form&&rec.form!==chosen.form&&
+     typeof formLabel==="function")
+    bits.push("形は"+formLabel(chosen.form)+"寄り（推奨は"+formLabel(rec.form)+"寄り）");
+  if(!bits.length)bits.push("向聴・受け入れは推奨と大きく変わりません");
+  return "理由（推測説明）: "+bits.join("、")+"ため、推奨は打"+
+    tileName(dec.rec)+"でした。Miaiの内部理由は分かりません。";
+}
+function replayDecisionList(){
+  var out=[];
+  if(!REPLAY||!REPLAY.paifu)return out;
+  REPLAY.paifu.rounds.forEach(function(round,r){
+    round.events.forEach(function(ev,i){
+      if(ev.decision&&ev.decision.match!==null&&ev.decision.match!==undefined)
+        out.push({round:r,index:i,roundLabel:round.label,ev:ev,
+          sev:decisionSeverity(ev.decision,null)});
+    });
+  });
+  return out;
+}
+function replayJumpTo(r,i){
+  if(!REPLAY)return;
+  REPLAY.round=r;REPLAY.index=i;replayShow();
+}
+function replayJumpMismatch(dir){
+  var list=replayDecisionList().filter(function(x){return !x.ev.decision.match;});
+  if(!list.length)return;
+  var cur=REPLAY.round*100000+REPLAY.index;
+  var target=null;
+  if(dir>=0){
+    target=list.filter(function(x){return x.round*100000+x.index>cur;})[0]||list[0];
+  }else{
+    var before=list.filter(function(x){return x.round*100000+x.index<cur;});
+    target=before.length?before[before.length-1]:list[list.length-1];
+  }
+  replayJumpTo(target.round,target.index);
+}
+function replayJumpBiggest(){
+  var list=replayDecisionList().filter(function(x){return !x.ev.decision.match;})
+    .sort(function(a,b){return b.sev.score-a.sev.score;});
+  if(list.length)replayJumpTo(list[0].round,list[0].index);
+}
+
 function matchReviewHtml(){
   if(!G||G.adviceMode!=="practice"||!G.reviewStats)return "";
   var rs=G.reviewStats,ms=G.matchStats||{};
@@ -1266,6 +1418,7 @@ function matchReviewHtml(){
   return '<div class="reviewSummary"><b>実践モード総評</b><br>'+
     "推奨一致率: "+rate(rs.matches,rs.decisions)+"<br>"+
     "鳴き判断一致率: "+rate(rs.callMatches,rs.callDecisions)+"<br>"+
+    "推奨との差が大きい打牌: "+(rs.bigDiffs||0)+"回（牌譜振り返りの注目手から跳べます）<br>"+
     "押し引き: リーチ相手の打牌"+rs.vsRiichi+"回（聴牌で押し"+rs.pushTenpai+
       "・現物で降り"+rs.foldSafe+"・その他"+rs.pushOther+"）、リーチへの放銃"+rs.dealinRiichi+"回<br>"+
     "和了"+(ms.wins||0)+"回・放銃"+(ms.dealins||0)+"回・リーチ"+(ms.riichiRounds||0)+
@@ -1299,7 +1452,7 @@ function replayShow(){
   /* 振り返りでも推奨手・候補を出す。自分の打牌局面は、切った牌を手に戻した
      14枚相当の形から候補を再計算する（切った牌は河にあるので見え枚数は合う）。
      推奨牌は対局中に記録した decision.rec を優先する */
-  G.lastCandidates=null;G.replayRecTile=null;G.replayChosenTile=null;
+  G.lastCandidates=null;G.replayRecTile=null;G.replayChosenTile=null;G.replayDecision=ev.decision||null;
   var p0=G.players[0];
   if(ev.decision&&ev.decision.type==="discard"){
     var tiles=p0.hand.concat(p0.drawn!==null?[p0.drawn]:[ev.decision.chosen]);
@@ -1348,31 +1501,83 @@ function renderReplayBar(round,ev){
   if(!el)return;
   el.classList.add("show");
   var dec=ev.decision,decHtml="";
+  var sev=dec?decisionSeverity(dec,G.lastCandidates):null;
+  var badge=sev&&sev.label
+    ?' <span class="diffBadge '+sev.level+'">'+esc(sev.label)+'</span>':"";
+  function probText(p){return (p!=null&&isFinite(p))?(p*100).toFixed(1)+"%":"—";}
+  function candRow(label,cd,prob,cls){
+    if(!cd)return "";
+    return '<tr class="'+cls+'"><td>'+label+'</td><td>打'+tileName(cd.tile)+'</td><td>'+
+      probText(prob!=null?prob:cd.miaiProb)+'</td><td>'+
+      (cd.shanten!=null?cd.shanten+"向聴":"—")+'</td><td>'+
+      (cd.ukeire!=null?cd.ukeire+"枚":"—")+'</td><td>'+
+      esc(cd.effective&&cd.effective.length?effText(cd.effective):"—")+'</td></tr>';
+  }
   if(dec&&dec.type==="discard"){
-    decHtml='<div class="replayDec">あなたの打牌: 打'+tileName(dec.chosen)+
+    var chosenCd=decisionCand(dec,"chosen",G.lastCandidates);
+    var recCd=decisionCand(dec,"rec",G.lastCandidates);
+    decHtml='<div class="replayDec'+(sev&&sev.level==="big"?" big":sev&&sev.level==="mid"?" mid":"")+'">'+
+      'あなたの打牌: 打'+tileName(dec.chosen)+
       (dec.rec!==null&&dec.rec!==undefined
-        ?' ／ 推奨: 打'+tileName(dec.rec)+' <b class="'+(dec.match?"ok":"ng")+'">'+(dec.match?"一致":"不一致")+"</b>":"")+
+        ?' ／ 推奨: 打'+tileName(dec.rec)+
+          (dec.recSource?'（'+esc(dec.recSource)+'）':"")+
+          ' <b class="'+(dec.match?"ok":"ng")+'">'+(dec.match?"一致":"不一致")+"</b>":"")+
+      badge+
+      '<table class="replayCompare"><tr><th></th><th>打牌</th><th>Miai</th><th>向聴</th><th>受け入れ</th><th>有効牌</th></tr>'+
+      candRow("あなた",chosenCd,dec.chosenProb,"chosen")+
+      (dec.match?"":candRow("推奨",recCd,dec.recProb,"rec"))+
+      '</table>'+
+      '<div class="replayReason">'+esc(decisionReasonText(dec,G.lastCandidates))+'</div>'+
       (dec.candidates&&dec.candidates.length
-        ?"<br>候補: "+dec.candidates.map(function(c){
-            return "打"+tileName(c.tile)+"（"+c.shanten+"向聴・受け入れ"+c.ukeire+"）";
+        ?"候補: "+dec.candidates.map(function(c){
+            return "打"+tileName(c.tile)+"（"+
+              (c.miaiProb!=null?"Miai "+probText(c.miaiProb)+"・":"")+
+              c.shanten+"向聴・受け入れ"+c.ukeire+"）"+
+              (c.tile===dec.chosen?"←あなた":c.tile===dec.rec?"←推奨":"");
           }).join("、"):"")+"</div>";
   }else if(dec&&dec.type==="call"){
-    decHtml='<div class="replayDec">あなたの判断: '+
+    decHtml='<div class="replayDec'+(sev&&sev.level==="big"?" big":sev&&sev.level==="mid"?" mid":"")+'">あなたの判断: '+
       esc(dec.chosen==="pass"?"見送り":dec.chosen==="ron"?"ロン":dec.chosen==="pon"?"ポン":dec.chosen==="chi"?"チー":"カン")+
       (dec.advice
         ?' ／ 推奨: '+(dec.advice.call?"鳴く（"+esc(dec.advice.kindLabel)+"）":"見送り")+
           ' <b class="'+(dec.match?"ok":"ng")+'">'+(dec.match?"一致":"不一致")+"</b> — "+esc(dec.advice.reason)
-        :"")+"</div>";
+        :"")+badge+
+      '<div class="replayReason">'+esc(decisionReasonText(dec,G.lastCandidates))+'</div></div>';
   }
+  var list=replayDecisionList();
+  var mismatches=list.filter(function(x){return !x.ev.decision.match;});
+  var bigs=mismatches.filter(function(x){return x.sev.level==="big";});
+  var summary=list.length
+    ?'<div class="replaySummary">判断 '+list.length+'回・一致 '+
+      (list.length-mismatches.length)+'回・不一致 '+mismatches.length+
+      '回・<b>差が大きい手 '+bigs.length+'回</b></div>':"";
+  var notable=mismatches.slice().sort(function(a,b){return b.sev.score-a.sev.score;})
+    .slice(0,5);
+  var notableHtml=notable.length
+    ?'<div class="replayNotable" aria-label="注目手">'+notable.map(function(x){
+        var d=x.ev.decision;
+        var label=esc(x.roundLabel)+" "+
+          (d.type==="discard"
+            ?"打"+tileName(d.chosen)+"→推奨"+(d.rec!=null?tileName(d.rec):"—")
+            :(d.chosen==="pass"?"見送り":d.chosen)+"→推奨"+(d.advice?(d.advice.call?"鳴く":"見送り"):"—"))+
+          "（"+esc(x.sev.label)+"）";
+        var current=(x.round===REPLAY.round&&x.index===REPLAY.index);
+        return '<button type="button" class="'+(current?"current":"")+
+          '" onclick="replayJumpTo('+x.round+','+x.index+')">'+label+'</button>';
+      }).join("")+"</div>":"";
   el.innerHTML='<div class="replayHead">牌譜振り返り '+esc(round.label)+
     "（"+(REPLAY.round+1)+"/"+REPLAY.paifu.rounds.length+"局） "+
     (REPLAY.index+1)+"/"+round.events.length+"手</div>"+
-    '<div class="replayLabel">'+esc(ev.label)+"</div>"+decHtml+
+    '<div class="replayLabel">'+esc(ev.label)+"</div>"+summary+decHtml+notableHtml+
     '<div class="replayBtns">'+
     '<button type="button" onclick="replayRound(-1)">◀ 前の局</button>'+
     '<button type="button" onclick="replayStep(-1)">◀ 戻る</button>'+
     '<button type="button" onclick="replayStep(1)">進む ▶</button>'+
     '<button type="button" onclick="replayRound(1)">次の局 ▶</button>'+
+    '<button type="button" class="jump" onclick="replayJumpMismatch(1)"'+
+      (mismatches.length?"":" disabled")+'>次の不一致へ ▶</button>'+
+    '<button type="button" class="jump" onclick="replayJumpBiggest()"'+
+      (mismatches.length?"":" disabled")+'>差が最大の手へ</button>'+
     '<button type="button" onclick="closeReplay()">振り返り終了</button></div>';
 }
 if(typeof document!=="undefined"&&document.addEventListener){
@@ -5070,15 +5275,32 @@ function renderPanels(){
   }
   if(REPLAY&&SHOW_RECOMMEND&&G&&G.lastCandidates&&G.lastCandidates.length){
     const top=G.lastCandidates.slice(0,5);
+    [G.replayRecTile,G.replayChosenTile].forEach(function(t){
+      if(t===null||t===undefined)return;
+      if(top.some(function(cd){return cd.tile===t;}))return;
+      var hit=G.lastCandidates.filter(function(cd){return cd.tile===t;})[0];
+      if(hit)top.push(hit);
+    });
+    const dec=G.replayDecision||{};
+    const probOf=function(tile){
+      if(tile===dec.rec&&dec.recProb!=null)return dec.recProb;
+      if(tile===dec.chosen&&dec.chosenProb!=null)return dec.chosenProb;
+      var c=(dec.candidates||[]).filter(function(x){return x.tile===tile;})[0];
+      return c?c.miaiProb:null;
+    };
     const maxU=Math.max.apply(null,top.map(x=>x.ukeire).concat([1]));
-    rec.innerHTML='<div class="candcards">'+top.map(cd=>
-      '<div class="candcard'+(cd.tile===G.replayRecTile?" best":"")+'">'+tileHtml(cd.tile,false,true)+
-      '<div class="meta"><b>打'+tileName(cd.tile)+"</b> "+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚"+
+    rec.innerHTML='<div class="candcards">'+top.map(cd=>{
+      const prob=probOf(cd.tile);
+      return '<div class="candcard'+(cd.tile===G.replayRecTile?" best":"")+'">'+tileHtml(cd.tile,false,true)+
+      '<div class="meta"><b>打'+tileName(cd.tile)+"</b> "+
+      (prob!=null?"Miai "+(prob*100).toFixed(1)+"% ・ ":"")+
+      cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚"+
       (cd.tile===G.replayRecTile?' <span class="badge gold">推奨</span>':"")+
       (cd.tile===G.replayChosenTile?' <span class="badge">あなたの打牌</span>':"")+
       '<div class="bar"><i style="width:'+Math.round(cd.ukeire/maxU*100)+'%"></i></div>'+
-      "有効牌 "+esc(effText(cd.effective))+"</div></div>").join("")+"</div>"+
-      '<p class="note">牌譜振り返りの推奨手です（向聴・受け入れ計算。推奨バッジは対局中の推奨）。'+specialDiscountNote(G.lastCandidates)+'卓の上のバーで一手ずつ進められます。</p>';
+      "有効牌 "+esc(effText(cd.effective))+"</div></div>";
+    }).join("")+"</div>"+
+      '<p class="note">牌譜振り返りの候補です（向聴・受け入れは再計算、Miai確率は対局中に記録したもの。推奨バッジは対局中の推奨）。'+specialDiscountNote(G.lastCandidates)+'卓の上のバーで注目手へ跳べます。</p>';
   }else if(REPLAY){
     rec.innerHTML='<p class="note">牌譜振り返り中です。自分の打牌の局面まで進めると、推奨手と候補がここに出ます。推奨手オフのときは出ません。</p>';
   }else if(practice){
