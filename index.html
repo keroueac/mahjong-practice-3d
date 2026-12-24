@@ -119,6 +119,10 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons button.act.rec{outline:3px solid #ffb300;outline-offset:2px;box-shadow:0 0 0 2px #7a4d00,0 0 18px #ffb300cc}
 #callButtons .recMark{position:absolute;left:50%;top:-24px;transform:translateX(-50%);z-index:2;
   font-size:19px;line-height:1;color:#ffb300;text-shadow:0 1px 2px #000,0 0 6px #ffb300;pointer-events:none}
+/* 鳴き選択の推奨%: 各ボタンにピルで出す。%が出る場合はカーソル（金枠＋▼）を出さない */
+#callButtons .callProb{padding:1px 7px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
+  font-size:13px;font-weight:800;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#callButtons .callProb.rank1{background:#ffb300;color:#241a00}
 button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 #status{font-weight:bold;margin:2px 0;font-size:14px;line-height:1.5;min-height:1.5em;color:#2c4234}
 #statusChat{display:none;margin-top:8px;padding:9px 11px;background:#eef4ee;border:1px solid #cfe0cf;border-left:4px solid #21915f;border-radius:10px;font-size:13px;line-height:1.65;white-space:pre-wrap;max-height:180px;overflow:auto;color:#24382c}
@@ -2660,6 +2664,26 @@ function miaiCallAdvice(pc){
   if(MIAI.callTopDiscarder!==pc.discarder||MIAI.callTopTile!==mjaiTile(pc.tile))return null;
   if(MIAI.log.length-MIAI.callTopLogLength>1)return null; /* 古い打牌への候補は使わない */
   var callProb=0,passProb=0,bestKind=null,bestProb=-1,bestCand=null;
+  var optionProbRaw=pc.options.map(function(){return 0;});
+  /* 鳴き候補に対応するボタンを特定する。チーが複数ある場合は
+     consumed（使う手牌）で照合し、無ければ同種の先頭 */
+  var findOptionIndex=function(kind,cand){
+    var found=-1;
+    var consumed=(cand&&cand.mjai&&cand.mjai.consumed)||null;
+    pc.options.forEach(function(o,k){
+      if(found>=0||o.kind!==kind)return;
+      if(consumed&&consumed.length&&o.use){
+        var mine=o.use.map(mjaiTile).sort().join(",");
+        var theirs=consumed.slice().sort().join(",");
+        if(mine!==theirs)return;
+      }
+      found=k;
+    });
+    if(found<0)pc.options.forEach(function(o,k){
+      if(found<0&&o.kind===kind)found=k;
+    });
+    return found;
+  };
   MIAI.callTop.forEach(function(c){
     var prob=(typeof c.prob==="number"&&isFinite(c.prob))?c.prob:0;
     var type=(c.mjai&&c.mjai.type)||"";
@@ -2669,6 +2693,8 @@ function miaiCallAdvice(pc){
       type==="daiminkan"||/^daiminkan /.test(label)?"kan":null;
     if(kind){
       callProb+=prob;
+      var oi=findOptionIndex(kind,c);
+      if(oi>=0)optionProbRaw[oi]+=prob;
       if(prob>bestProb){bestProb=prob;bestKind=kind;bestCand=c;}
     }else if(type==="none"||label==="pass"){
       passProb+=prob;
@@ -2676,31 +2702,13 @@ function miaiCallAdvice(pc){
   });
   var total=callProb+passProb;
   if(total<=0)return null;
-  /* 推奨カーソル用に、最も確率の高い鳴き候補に対応するボタンを特定する。
-     チーが複数ある場合は consumed（使う手牌）で照合し、無ければ同種の先頭 */
-  var optionIndex=-1;
-  if(bestKind){
-    var consumed=(bestCand&&bestCand.mjai&&bestCand.mjai.consumed)||null;
-    pc.options.forEach(function(o,k){
-      if(optionIndex>=0||o.kind!==bestKind)return;
-      if(consumed&&consumed.length&&o.use){
-        var mine=o.use.map(mjaiTile).sort().join(",");
-        var theirs=consumed.slice().sort().join(",");
-        if(mine!==theirs)return;
-      }
-      optionIndex=k;
-    });
-    if(optionIndex<0){ /* consumedの表記が合わない等で特定できなければ同種の先頭 */
-      pc.options.forEach(function(o,k){
-        if(optionIndex<0&&o.kind===bestKind)optionIndex=k;
-      });
-    }
-    if(optionIndex<0) /* 対応するボタン自体が無い候補は使わず、向聴・役判定に落とす */
-      return null;
-  }
+  var optionIndex=bestKind?findOptionIndex(bestKind,bestCand):-1;
+  if(bestKind&&optionIndex<0) /* 対応するボタン自体が無い候補は使わず、向聴・役判定に落とす */
+    return null;
   var callPct=Math.round(callProb/total*100),passPct=100-callPct;
   var kindLabel=bestKind==="pon"?"ポン":bestKind==="chi"?"チー":bestKind==="kan"?"カン":"鳴き";
   return {call:callProb>=passProb,kind:bestKind,kindLabel:kindLabel,optionIndex:optionIndex,source:"Miai",
+    optionProbs:optionProbRaw.map(function(p){return p/total;}),passProb:passProb/total,
     reason:"Miai候補確率 鳴き"+callPct+"%・見送り"+passPct+"%"};
 }
 function heuristicCallAdvice(pc){
@@ -2755,7 +2763,9 @@ function callAdviceInner(pc){
   var ronIndex=-1;
   pc.options.forEach(function(o,k){if(o.kind==="ron")ronIndex=k;});
   if(ronIndex>=0)
-    return {call:true,kind:"ron",kindLabel:"ロン",optionIndex:ronIndex,source:"",reason:"和了できる牌です"};
+    return {call:true,kind:"ron",kindLabel:"ロン",optionIndex:ronIndex,source:"",
+      optionProbs:pc.options.map(function(o,k){return k===ronIndex?1:0;}),passProb:0,
+      reason:"和了できる牌です"};
   return miaiCallAdvice(pc)||heuristicCallAdvice(pc);
 }
 function callAdvice(pc){
@@ -4136,7 +4146,7 @@ function render(){
         return h.replace('class="tile ','class="'+cls);
       }).join("")+"</div></div>";
     if(i===0){
-      var recTile=(recVisible()&&G.phase==="playerTurn"&&G.lastCandidates&&G.lastCandidates.length)?G.lastCandidates[0].tile:null;
+      var recTile=(recVisible()&&G.phase==="playerTurn"&&G.lastCandidates&&G.lastCandidates.length&&!recTop3Probs().length)?G.lastCandidates[0].tile:null; /* %が出たらカーソルは出さない */
       html+='<div class="hand">';
       p.hand.forEach(function(t,idx){
         var f=tileFace(t),name=tileName(t);
@@ -5089,7 +5099,8 @@ function render3D(){
       band.rotation.x=OWN_TILT;
       g.add(band);
       const recProbs={};const recProbMarked=new Set();
-      recTop3Probs().forEach(r=>{recProbs[r.tile]=r;});
+      const recProbList=recTop3Probs();
+      recProbList.forEach(r=>{recProbs[r.tile]=r;});
       tiles.forEach((o,k)=>{
         const m=ownTile(o.t);
         const gapOffset=(o.sel==="drawn")?OWN_DRAW_GAP/2:-OWN_DRAW_GAP/2;
@@ -5111,7 +5122,7 @@ function render3D(){
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(sp);
         }
-        if(o.t===recTile&&(G.phase==="playerTurn"||REPLAY)){
+        if(o.t===recTile&&!recProbList.length&&(G.phase==="playerTurn"||REPLAY)){ /* %が出たら金枠＋▼カーソルは出さない */
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
           m.add(gold);
           const cone=new THREE.Mesh(coneGeoBig,coneMat);
@@ -5165,10 +5176,11 @@ function renderMobileHand(){
     :null;
   let recMarked=false; /* 推奨カーソル（金枠＋▼）は同種牌が複数あっても1枚だけに出す */
   const recProbs={};const recProbMarked=new Set();
-  recTop3Probs().forEach(r=>{recProbs[r.tile]=r;});
+  const recProbList=recTop3Probs();
+  recProbList.forEach(r=>{recProbs[r.tile]=r;});
   const btn=(t,sel,drawn)=>{
     const name=tileName(t);
-    const isRec=t===recTile&&!recMarked;
+    const isRec=t===recTile&&!recProbList.length&&!recMarked; /* %が出たら金枠＋▼カーソルは出さない */
     if(isRec)recMarked=true;
     const rp=(recProbs[t]&&!recProbMarked.has(t))?recProbs[t]:null;
     if(rp)recProbMarked.add(t);
@@ -5462,18 +5474,30 @@ function renderPanels(){
         (G.pendingCall.options.some(o=>o.kind!=="ron")
         ?" を鳴けます。どうしますか？"
         :" でロンできます！");
-      /* 推奨に合わせてボタンにカーソル（金枠＋▼）: 鳴く/ロン推奨はそのボタン、
-         見送り推奨は「見送る」。推奨オフ（advice=null）のときは付けない */
+      /* 鳴き選択にも推奨%を各ボタンに出す（1%未満は出さない）。
+         %が出る場合はカーソル（金枠＋▼）は出さない。
+         %が無い場合（向聴・役判定の推奨）だけ従来のカーソルを出す */
       const advice=callAdvice(G.pendingCall);
       const recMark='<span class="recMark" aria-hidden="true">▼</span>';
+      const optProbs=(advice&&advice.optionProbs)?advice.optionProbs:null;
+      const shownOptProbs=optProbs?G.pendingCall.options.map((o,k)=>{
+        const p=optProbs[k];return (p!=null&&isFinite(p)&&p>=0.01)?p:null;
+      }):[];
+      const passProb=(advice&&advice.passProb!=null&&isFinite(advice.passProb)&&advice.passProb>=0.01)
+        ?advice.passProb:null;
+      const hasCallProb=shownOptProbs.some(p=>p!=null)||passProb!=null;
+      const maxCallProb=hasCallProb?Math.max.apply(null,
+        shownOptProbs.filter(p=>p!=null).concat(passProb!=null?[passProb]:[0])):0;
+      const callProbHtml=p=>p==null?"":'<span class="callProb'+(p===maxCallProb?" rank1":"")+
+        '" aria-hidden="true">'+recProbText(p)+"</span>";
       let recIndex=-1;
-      if(advice&&advice.call){
+      if(advice&&advice.call&&!hasCallProb){
         if(typeof advice.optionIndex==="number"&&advice.optionIndex>=0)
           recIndex=advice.optionIndex;
         else /* 念のため kind でも探す */
           G.pendingCall.options.forEach((o,k)=>{if(recIndex<0&&o.kind===advice.kind)recIndex=k;});
       }
-      const recPass=!!(advice&&!advice.call);
+      const recPass=!!(advice&&!advice.call&&!hasCallProb);
       cb.classList.toggle("hasRec",recIndex>=0||recPass);
       html='<span class="callPrompt">'+prompt+"</span>"+callAdviceHtml(G.pendingCall,advice)+G.pendingCall.options.map((o,k)=>{
         const label=o.kind==="ron"?"ロン"+tileHtml(G.pendingCall.tile,true,true):
@@ -5481,11 +5505,16 @@ function renderPanels(){
           o.kind==="kan"?"カン"+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true):
           "チー"+o.use.concat([G.pendingCall.tile]).sort((a,b)=>a-b).map(t=>tileHtml(t,true,true)).join("");
         const isRec=k===recIndex;
+        const kindName=o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー";
+        const p=shownOptProbs[k];
         return '<button class="act call'+(isRec?" rec":"")+'" onclick="playerCall('+k+')"'+
-          (isRec?' aria-label="'+(o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー")+'（推奨）"':"")+">"+
-          (isRec?recMark:"")+label+"</button>";
+          (p!=null?' aria-label="'+kindName+'（推奨'+recProbText(p)+'）"':
+            isRec?' aria-label="'+kindName+'（推奨）"':"")+">"+
+          (isRec?recMark:"")+label+callProbHtml(p)+"</button>";
       }).join("")+'<button class="act sub'+(recPass?" rec":"")+'" onclick="playerPass()"'+
-        (recPass?' aria-label="見送る（推奨）"':"")+">"+(recPass?recMark:"")+"見送る</button>";
+        (passProb!=null?' aria-label="見送る（推奨'+recProbText(passProb)+'）"':
+          recPass?' aria-label="見送る（推奨）"':"")+">"+
+        (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>";
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
       html=(canRiichi
         ?'<span class="callPrompt">テンパイ！リーチできます</span>'+riichiAdviceHtml(hoverOwnHand?hoverTile:null)+
