@@ -4654,7 +4654,10 @@ function render3D(){
         return (meta&&meta.riichi)
           ?TILE_H*riverScale+(riverGapX-TILE_W*riverScale):riverGapX;
       });
-      let cursor=-(6*riverGapX)/2; /* 左端固定（6枚分の左端）: 段ごとに左寄せ */
+      /* 左端は中央プレート左端（-2.35）より半枠左に固定する。
+         1枚目から各席から見て左端に置き、段が変わっても左から並べる
+         （席グループの回転で下家・対面・上家でも各自の左になる） */
+      let cursor=-(6*riverGapX)/2-riverGapX/2;
       rowTiles.forEach((t,j)=>{
         riverPos[rowStart+j]={x:cursor+slotW[j]/2,
           z:(mobileRiver?3.15:3.12)+Math.floor(rowStart/6)*riverGapZ};
