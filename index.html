@@ -53,6 +53,13 @@ h1{font-size:24px;margin:4px 0;letter-spacing:.08em}
 /* リーチ宣言牌は横向き（2D河表示用。3D河は牌自体を回す） */
 .tile.riichiDiscard{transform:rotate(-90deg);margin:0 7px}
 .roundResultScore{font-size:clamp(24px,4vw,36px);font-weight:900;color:#b42318;margin-top:10px;line-height:1.3}
+/* 結果演出: 役明細を上から1行ずつ出し、最後に点数を出す（場所は先に確保して跳ねさせない） */
+.roundResultDetail .row.seq,.roundResultDetail .payLine.seq{opacity:0;animation:roundSeqIn .35s ease-out forwards;animation-delay:calc(var(--seq)*.28s)}
+.roundResultScore.seqScore{opacity:0;animation:roundSeqScore .45s cubic-bezier(.2,1.6,.4,1) forwards;animation-delay:calc(var(--seq)*.28s + .18s)}
+@keyframes roundSeqIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes roundSeqScore{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}
+.roundResultPanel.seqDone .seq,.roundResultPanel.seqDone .seqScore{animation:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.roundResultDetail .row.seq,.roundResultDetail .payLine.seq,.roundResultScore.seqScore{animation:none;opacity:1}}
 .roundResultMeta{font-size:13px;color:#5d6d61;line-height:1.6;margin-top:3px}
 .roundResultMoves{margin:14px auto 0;max-width:560px;text-align:left;border-top:1px solid #d8c88f}
 .roundResultMove{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;
@@ -4637,7 +4644,8 @@ function render3D(){
     const riverGapX=mobileRiver?0.81:0.78;
     const riverGapZ=mobileRiver?1.14:1.09;
     /* リーチ宣言牌は横向きで幅が広くなる分、その段の後続牌をずらす。
-       段ごとに全体幅で中央寄せし、隣の席の河へはみ出さないようにする */
+       河は中央寄せにせず、どの段も左端をそろえて左寄せで出す
+       （2段目・3段目も左から。横向きで右へ伸びても隣の席の河には届かない） */
     const riverPos=[];
     for(let rowStart=0;rowStart<p.discards.length;rowStart+=6){
       const rowTiles=p.discards.slice(rowStart,rowStart+6);
@@ -4646,7 +4654,7 @@ function render3D(){
         return (meta&&meta.riichi)
           ?TILE_H*riverScale+(riverGapX-TILE_W*riverScale):riverGapX;
       });
-      let cursor=-slotW.reduce((a,b)=>a+b,0)/2;
+      let cursor=-(6*riverGapX)/2; /* 左端固定（6枚分の左端）: 段ごとに左寄せ */
       rowTiles.forEach((t,j)=>{
         riverPos[rowStart+j]={x:cursor+slotW[j]/2,
           z:(mobileRiver?3.15:3.12)+Math.floor(rowStart/6)*riverGapZ};
@@ -4885,21 +4893,23 @@ function renderMobileHand(){
 })();
 /* 和了者1人分の明細: 手牌＋役ごとの翻数＋合計・符＋支払い内訳＋点数。
    isHead は本場・供託を受け取る和了者（単独和了／ダブロンの頭ハネ） */
-function winDetailHtml(r,w,isHead){
+function winDetailHtml(r,w,isHead,seq){
+  seq=seq||{n:0}; /* 段階表示の通し番号（役→合計→符→支払い→点数） */
+  const sq=()=>' seq" style="--seq:'+(seq.n++);
   const melds=(w.melds||[]).map(m=>
     '<span class="meldSep"></span><span class="meldTiles">'+
     m.tiles.map(t=>tileHtml(t,true,true)).join("")+"</span>").join("");
   const hand=(w.hand||[]).map(t=>tileHtml(t,false,true)).join("");
   const winTile=tileHtml(r.winTile,false,true).replace('class="tile ','class="tile winTile ');
   const rows=(w.yaku||[]).map(y=>
-    '<div class="row"><span>'+esc(y.name)+'</span><span class="han">'+
+    '<div class="row'+sq()+'"><span>'+esc(y.name)+'</span><span class="han">'+
     (w.yakuman?"役満":y.han?y.han+"翻":"")+"</span></div>").join("");
   const hanSum=(w.yaku||[]).reduce((a,y)=>a+(y.han||0),0);
-  const totalRow='<div class="row total"><span>合計</span><span class="han">'+
+  const totalRow='<div class="row total'+sq()+'"><span>合計</span><span class="han">'+
     (w.yakuman?"役満":hanSum+"翻"+(w.countedYakuman?"（数え役満）":""))+"</span></div>";
   const fuRow=w.yakuman?""
-    :'<div class="row"><span>符</span><span class="han">'+w.fu+"符</span></div>"+
-     (w.label?'<div class="row"><span>点数区分</span><span class="han">'+esc(w.label)+"</span></div>":"");
+    :'<div class="row'+sq()+'"><span>符</span><span class="han">'+w.fu+"符</span></div>"+
+     (w.label?'<div class="row'+sq()+'"><span>点数区分</span><span class="han">'+esc(w.label)+"</span></div>":"");
   const pts=w.points||{};
   const honba=isHead?r.honba:0,sticks=isHead?r.sticks:0;
   const pay=[];
@@ -4915,10 +4925,10 @@ function winDetailHtml(r,w,isHead){
   }
   if(honba)pay.push(honba+"本場分 "+(honba*300).toLocaleString()+"点込み");
   if(sticks)pay.push("供託 "+sticks+"本（"+(sticks*1000).toLocaleString()+"点）取得");
-  const payHtml=pay.length?'<div class="pay">'+pay.join("<br>")+"</div>":"";
+  const payHtml=pay.length?'<div class="pay">'+pay.map(line=>'<div class="payLine'+sq()+'">'+line+"</div>").join("")+"</div>":"";
   return '<div class="roundResultHand" aria-label="和了手牌">'+hand+melds+winTile+"</div>"+
     '<div class="roundResultDetail" aria-label="役の明細">'+rows+totalRow+fuRow+payHtml+"</div>"+
-    '<div class="roundResultScore">'+
+    '<div class="roundResultScore seqScore" style="--seq:'+(seq.n++)+'">'+
       (w.yakuman?"役満":w.countedYakuman?"数え役満":w.fu+"符 "+w.han+"翻"+(w.label?" "+esc(w.label):""))+
       "　"+w.total.toLocaleString()+"点</div>";
 }
@@ -4927,10 +4937,11 @@ function renderRoundResult(){
   if(!el)return;
   const r=G&&G.roundResult;
   if(!G||G.phase!=="roundEnd"||!r){
-    el.className="";
+    el.className="";el._shownResult=null;
     if(el.innerHTML)el.innerHTML="";
     return;
   }
+  if(el._shownResult===r&&el.className==="show")return; /* 同じ結果の再描画で演出を流し直さない */
   const signed=n=>(n>0?"+":"")+n.toLocaleString();
   const deltaClass=n=>n>0?"plus":n<0?"minus":"zero";
   const windOf=i=>WINDS[(i-r.dealer+4)%4];
@@ -4969,10 +4980,11 @@ function renderRoundResult(){
       ?esc(G.players[r.discarder].name)+"から "+tileName(r.winTile)
       :tileName(r.winTile)+" ツモ";
     const winners=(r.winners&&r.winners.length>1)?r.winners:[r];
+    const seq={n:0};
     body=winners.map((w,k)=>
       (winners.length>1
         ?'<div class="roundResultWinnerName">'+esc(G.players[w.winner].name)+"</div>":"")+
-      winDetailHtml(r,w,k===0)).join("")+
+      winDetailHtml(r,w,k===0,seq)).join("")+
       '<div class="roundResultMeta">表示牌 '+
         (r.doraInds||[]).map(tileName).join(" ")+
         ((r.riichi||winners.some(w=>w.riichi))
@@ -4994,12 +5006,12 @@ function renderRoundResult(){
       '<button class="act roundResultNext" onclick="openTitle()">もう一度対局</button> '+
       '<button class="act sub roundResultNext" onclick="openReplay()">牌譜を振り返る</button>'
     :'<button class="act roundResultNext" onclick="nextRound()">次の局へ</button>';
-  el.innerHTML='<div class="roundResultPanel" role="dialog" aria-label="'+
+  el.innerHTML='<div class="roundResultPanel" onclick="this.classList.add(\'seqDone\')" role="dialog" aria-label="'+
     esc(r.roundLabel)+'の結果"><div class="roundResultKicker">'+kicker+"</div>"+
     '<div class="roundResultTitle'+(r.kind==="draw"?" draw":"")+'">'+title+"</div>"+
     '<div class="roundResultSub">'+sub+"</div>"+body+
     '<div class="roundResultMoves">'+moveRows+"</div>"+finalHtml+button+"</div>";
-  el.className="show";
+  el.className="show";el._shownResult=r;
 }
 function renderPanels(){
   renderRoundResult();
