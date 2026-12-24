@@ -1738,12 +1738,13 @@ function recTop3Probs(){
       var total=G.lastCandidates.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
       return G.lastCandidates.slice(0,3).map(function(cd,i){
         return {tile:cd.tile,prob:total>0?(cd.ukeire||0)/total:0,rank:i+1};
-      });
+      }).filter(function(r){return r.prob>=0.01;}); /* 1%未満は牌の下に出さない */
     }
   }
   rows=rows.filter(function(r){return r.prob!=null&&isFinite(r.prob);});
   rows.sort(function(a,b){return b.prob-a.prob;});
-  return rows.slice(0,3).map(function(r,i){return {tile:r.tile,prob:r.prob,rank:i+1};});
+  return rows.slice(0,3).map(function(r,i){return {tile:r.tile,prob:r.prob,rank:i+1};})
+    .filter(function(r){return r.prob>=0.01;}); /* 1%未満は牌の下に出さない */
 }
 function recProbText(prob){
   return (prob*100).toFixed(prob>=0.1?0:1)+"%";
