@@ -228,7 +228,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   /* 推奨%（上位3位）: 牌の下に小さなピルで出す。1位だけ金地 */
   #mobileHand .recProb{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);z-index:4;
     padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
-    font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none}
+    font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
   #mobileHand button.forbidden{opacity:.42}
   #mobileHand button:disabled{cursor:default;color:inherit}
@@ -1709,8 +1709,8 @@ function recommendedTile(){
   if(!recVisible())return null;
   return computeRecommendedTile();
 }
-/* 手牌の下に出す推奨%（上位3位）。Miai確率があるときだけ返す
-   （向聴・受け入れ推奨のときは%がないので出さない）。
+/* 手牌の下に出す推奨%（上位3位）。Miai確率があればそれを、
+   推論中・未接続のときは受け入れ枚数の割合を返す（%が常に見えるように）。
    牌譜振り返りでは対局中に記録した確率を使う */
 function recTop3Probs(){
   if(!recVisible()||!G||!G.lastCandidates||!G.lastCandidates.length)return [];
@@ -1725,8 +1725,21 @@ function recTop3Probs(){
     };
     rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:probOf(cd.tile)};});
   }else{
-    if(G.phase!=="playerTurn"||!miaiTopFresh())return [];
-    rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
+    if(G.phase!=="playerTurn")return [];
+    if(miaiTopFresh()){
+      rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
+      /* Miai確率が候補に1つも付かない場合は下の受け入れ割合に落とす */
+      if(!rows.some(function(r){return r.prob!=null&&isFinite(r.prob);}))rows=null;
+    }
+    if(!rows){
+      /* Miai推論中・未接続でも%が見えるよう、向聴・受け入れ順の上位3位に
+         受け入れ枚数の割合を出す（候補カード側の注記で推奨の出典は明示済み）。
+         推論が終わればMiai確率に自動で切り替わる */
+      var total=G.lastCandidates.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
+      return G.lastCandidates.slice(0,3).map(function(cd,i){
+        return {tile:cd.tile,prob:total>0?(cd.ukeire||0)/total:0,rank:i+1};
+      });
+    }
   }
   rows=rows.filter(function(r){return r.prob!=null&&isFinite(r.prob);});
   rows.sort(function(a,b){return b.prob-a.prob;});
