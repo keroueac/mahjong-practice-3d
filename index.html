@@ -123,6 +123,9 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons .callProb{padding:1px 7px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
   font-size:13px;font-weight:800;line-height:1.35;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.5)}
 #callButtons .callProb.rank1{background:#ffb300;color:#241a00}
+/* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
+#callButtons:has(.callProb) .recMark{display:none!important}
+#callButtons:has(.callProb) button.act.rec{outline:none!important;box-shadow:none!important}
 button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 #status{font-weight:bold;margin:2px 0;font-size:14px;line-height:1.5;min-height:1.5em;color:#2c4234}
 #statusChat{display:none;margin-top:8px;padding:9px 11px;background:#eef4ee;border:1px solid #cfe0cf;border-left:4px solid #21915f;border-radius:10px;font-size:13px;line-height:1.65;white-space:pre-wrap;max-height:180px;overflow:auto;color:#24382c}
@@ -234,6 +237,10 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
     font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
+  /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
+  #mobileHand:has(.recProb) .recMark{display:none!important}
+  #mobileHand:has(.recProb) button.rec{outline:none!important;transform:none!important;
+    box-shadow:inset 2px 2px 3px rgba(255,255,255,.95),inset -3px -4px 6px rgba(122,84,32,.22),2px 4px 7px rgba(0,0,0,.45)!important}
   #mobileHand button.forbidden{opacity:.42}
   #mobileHand button:disabled{cursor:default;color:inherit}
   #mobileHand button:active{transform:translateY(2px)}
@@ -1723,9 +1730,10 @@ function recPending(){
     MIAI.ready&&!MIAI.failed&&!miaiTopFresh()&&MIAI.decisionLogLength>0&&
     Date.now()-(MIAI.decisionAt||0)<1600;
 }
-/* 画面表示用推奨牌: 推論待ちの間はカーソルも出さない（%と対で出す） */
+/* 画面表示用推奨牌（カーソル用）: 推論待ちの間は出さず、
+   %表示がある場合も全画面でカーソル牌自体を返さない */
 function displayRecommendedTile(){
-  if(recPending())return null;
+  if(recPending()||recTop3Probs().length)return null;
   if(REPLAY)return (G&&G.lastCandidates&&G.lastCandidates.length)?G.lastCandidates[0].tile:null;
   return recommendedTile();
 }
