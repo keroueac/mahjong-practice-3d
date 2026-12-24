@@ -1709,11 +1709,25 @@ function recommendedTile(){
   if(!recVisible())return null;
   return computeRecommendedTile();
 }
+/* Miai推論待ち（読み込み完了後・推論開始から短時間）かどうか。
+   この間だけ%とカーソルを両方待たせ、推論完了時に同時に出す
+   （受け入れ%を先に出すと別の%へ一瞬で切り替わって見えるため）。
+   読み込み中・失敗時・推論が長引いたときは受け入れ%＋カーソルを出すので、
+   %が出ないまま固まることはない */
+function recPending(){
+  return !REPLAY&&!!G&&G.phase==="playerTurn"&&typeof MIAI!=="undefined"&&!!MIAI&&
+    MIAI.ready&&!MIAI.failed&&!miaiTopFresh()&&MIAI.decisionLogLength>0&&
+    Date.now()-(MIAI.decisionAt||0)<1600;
+}
+/* 画面表示用推奨牌: 推論待ちの間はカーソルも出さない（%と対で出す） */
+function displayRecommendedTile(){
+  if(recPending())return null;
+  if(REPLAY)return (G&&G.lastCandidates&&G.lastCandidates.length)?G.lastCandidates[0].tile:null;
+  return recommendedTile();
+}
 /* 手牌の下に出す推奨%（上位3位）。Miai確率があればそれを出す。
-   Miai推論中・読み込み中は%を出さない（受け入れ割合を先に出すと、
-   推論完了時に別の%へ一瞬で切り替わって見えるため）。
-   Miaiが使えないと確定したときだけ受け入れ枚数の割合を出す。
-   牌譜振り返りでは対局中に記録した確率を使う */
+   推論待ちの短時間だけ出さず、読み込み中・失敗時・推論が長引いたときは
+   受け入れ枚数の割合を出す。牌譜振り返りでは対局中に記録した確率を使う */
 function recTop3Probs(){
   if(!recVisible()||!G||!G.lastCandidates||!G.lastCandidates.length)return [];
   var rows;
@@ -1733,12 +1747,12 @@ function recTop3Probs(){
       /* 推論済みなのにMiai確率が候補に1つも付かない場合は下の受け入れ割合に落とす
          （この局面ではもう切り替わらないので一瞬の差し替えにはならない） */
       if(!rows.some(function(r){return r.prob!=null&&isFinite(r.prob);}))rows=null;
-    }else if(!(typeof MIAI!=="undefined"&&MIAI&&MIAI.failed)){
-      /* Miai推論中・読み込み中: %は出さず、推論完了後にMiai確率だけを出す */
+    }else if(recPending()){
+      /* 推論待ちの短時間だけ%を待たせ、完了後にMiai確率をカーソルと同時に出す */
       return [];
     }
     if(!rows){
-      /* Miaiが使えないと確定したときだけ、向聴・受け入れ順の上位3位に
+      /* 読み込み中・失敗時・推論が長引いたときは、向聴・受け入れ順の上位3位に
          受け入れ枚数の割合を出す（候補カード側の注記で推奨の出典は明示済み） */
       var total=G.lastCandidates.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
       return G.lastCandidates.slice(0,3).map(function(cd,i){
@@ -1837,7 +1851,7 @@ document.addEventListener("keydown",function(e){
 });
 
 /* ===== Miaiアダプタ ===== */
-var MIAI={client:null,ready:false,failed:false,state:"loading",log:[],chain:Promise.resolve(),top:null,topTurn:-1,topLogLength:-1,decisionLogLength:-1,gen:0,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
+var MIAI={client:null,ready:false,failed:false,state:"loading",log:[],chain:Promise.resolve(),top:null,topTurn:-1,topLogLength:-1,decisionLogLength:-1,decisionAt:0,gen:0,callTop:null,callTopDiscarder:-1,callTopTile:null,callTopLogLength:-1};
 /* 自分の打牌判断が発生するイベント。これが来たら古い推奨は即座に無効化し、
    このイベントに対する推論結果だけを現在の推奨として表示する（古い分布の使い回し防止） */
 function isOwnDecisionEvent(ev){
@@ -1899,6 +1913,11 @@ function mjaiPush(ev){
     /* 新しい判断局面: 前巡の推奨を即座に消し、このイベントの推論結果だけを待つ */
     MIAI.top=null;MIAI.topTurn=-1;MIAI.topLogLength=-1;
     MIAI.decisionLogLength=logLength;
+    MIAI.decisionAt=Date.now();
+    /* 推論が長引いたら受け入れ%＋カーソルを出すための再描画（%なしで固まらない） */
+    setTimeout(function(){
+      if(MIAI.decisionLogLength===logLength&&!miaiTopFresh()&&typeof render==="function")render();
+    },1600);
   }
   if(!MIAI.ready||!MIAI.client)return;
   MIAI.chain=MIAI.chain.then(function(){return MIAI.client.feed(ev);}).then(function(r){
@@ -4903,9 +4922,7 @@ function render3D(){
   const isDora3D=t=>isAkaTile(t)||doraSet.has(baseTile(t));
   const recTile=(recVisible()&&(G.phase==="playerTurn"||REPLAY)&&G.lastCandidates&&G.lastCandidates.length)
     ?(REPLAY&&G.replayRecTile!==null&&G.replayRecTile!==undefined?G.replayRecTile
-      :(!REPLAY&&miaiTopFresh()
-      ?G.lastCandidates.slice().sort((a,b)=>(miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0))[0].tile
-      :G.lastCandidates[0].tile))
+      :displayRecommendedTile())
     :null;
   for(let i=0;i<4;i++){
     const p=G.players[i];
@@ -5144,9 +5161,7 @@ function renderMobileHand(){
   const p=G.players[0];
   const recTile=(recVisible()&&(G.phase==="playerTurn"||REPLAY)&&G.lastCandidates&&G.lastCandidates.length)
     ?(REPLAY&&G.replayRecTile!==null&&G.replayRecTile!==undefined?G.replayRecTile
-      :(!REPLAY&&miaiTopFresh()
-      ?G.lastCandidates.slice().sort((a,b)=>(miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0))[0].tile
-      :G.lastCandidates[0].tile))
+      :displayRecommendedTile())
     :null;
   let recMarked=false; /* 推奨カーソル（金枠＋▼）は同種牌が複数あっても1枚だけに出す */
   const recProbs={};const recProbMarked=new Set();
