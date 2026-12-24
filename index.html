@@ -5081,7 +5081,7 @@ function render3D(){
         if(isDora3D(o.t))addDoraSheen(m,0,0,OWN_D/2+0.012,OWN_W*0.96,OWN_H*0.96,false);
         /* 推奨%（上位3位）を牌の下に。同種牌が複数あっても1枚だけに出す */
         const rp=recProbs[o.t];
-        if(rp&&!recProbMarked.has(o.t)){
+        if(rp&&rp.prob>=0.01&&!recProbMarked.has(o.t)){
           recProbMarked.add(o.t);
           const sp=makeRecProbSprite(recProbText(rp.prob),rp.rank);
           sp.position.copy(m.position)
@@ -5150,7 +5150,7 @@ function renderMobileHand(){
     const name=tileName(t);
     const isRec=t===recTile&&!recMarked;
     if(isRec)recMarked=true;
-    const rp=(recProbs[t]&&!recProbMarked.has(t))?recProbs[t]:null;
+    const rp=(recProbs[t]&&recProbs[t].prob>=0.01&&!recProbMarked.has(t))?recProbs[t]:null;
     if(rp)recProbMarked.add(t);
     const isDora=isDoraTile(t);
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
