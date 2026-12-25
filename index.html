@@ -1708,15 +1708,27 @@ function saveMatchRecord(standings){
   G.recordSavedId=rec.id;
   renderStats();
 }
+/* 推奨表示の候補プール。リーチ宣言中（riichiArmed）は聴牌を保つ打牌しか
+   切れないので、推奨手・%・候補カードもその打牌だけに絞る
+   （宣言中なのに聴牌を崩す牌が推奨に出る矛盾を防ぐ） */
+function recCandidates(){
+  var all=(G&&G.lastCandidates)?G.lastCandidates:[];
+  if(G&&G.riichiArmed&&G.phase==="playerTurn"&&!REPLAY){
+    var tenpai=all.filter(function(cd){return cd.shanten===0;});
+    if(tenpai.length)return tenpai;
+  }
+  return all;
+}
 /* 表示中の推奨牌（renderPanels / renderMobileHand と同じ判定） */
 function computeRecommendedTile(){
   if(!G||G.phase!=="playerTurn"||!G.lastCandidates||!G.lastCandidates.length)return null;
+  var pool=recCandidates();
   if(miaiTopFresh()){
-    return G.lastCandidates.slice().sort(function(a,b){
+    return pool.slice().sort(function(a,b){
       return (miaiProbFor(b.tile)||0)-(miaiProbFor(a.tile)||0);
     })[0].tile;
   }
-  return G.lastCandidates[0].tile;
+  return pool[0].tile;
 }
 function recommendedTile(){
   if(!recVisible())return null;
@@ -1756,8 +1768,9 @@ function recTop3Probs(){
     rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:probOf(cd.tile)};});
   }else{
     if(G.phase!=="playerTurn")return [];
+    var pool=recCandidates(); /* リーチ宣言中は聴牌を保つ打牌だけに%を出す */
     if(miaiTopFresh()){
-      rows=G.lastCandidates.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
+      rows=pool.map(function(cd){return {tile:cd.tile,prob:miaiProbFor(cd.tile)};});
       /* 推論済みなのにMiai確率が候補に1つも付かない場合は下の受け入れ割合に落とす
          （この局面ではもう切り替わらないので一瞬の差し替えにはならない） */
       if(!rows.some(function(r){return r.prob!=null&&isFinite(r.prob);}))rows=null;
@@ -1768,8 +1781,8 @@ function recTop3Probs(){
     if(!rows){
       /* 読み込み中・失敗時・推論が長引いたときは、向聴・受け入れ順の上位3位に
          受け入れ枚数の割合を出す（候補カード側の注記で推奨の出典は明示済み） */
-      var total=G.lastCandidates.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
-      return G.lastCandidates.slice(0,3).map(function(cd,i){
+      var total=pool.reduce(function(a,cd){return a+Math.max(cd.ukeire||0,0);},0);
+      return pool.slice(0,3).map(function(cd,i){
         return {tile:cd.tile,prob:total>0?(cd.ukeire||0)/total:0,rank:i+1};
       }).filter(function(r){return r.prob>=0.01;}); /* 1%未満は牌の下に出さない */
     }
@@ -1879,10 +1892,12 @@ function miaiClearTop(){
   MIAI.top=null;MIAI.topTurn=-1;MIAI.topLogLength=-1;MIAI.decisionLogLength=-1;
 }
 function miaiRecNote(all){
-  if(miaiTopFresh())return "Miaiの候補確率順です。向聴・受け入れは参考値。";
+  var armed=(typeof G!=="undefined"&&G&&G.riichiArmed&&G.phase==="playerTurn"&&!REPLAY)
+    ?"リーチ宣言中のため聴牌を保つ打牌だけを表示しています（%はMiai全体での確率）。":"";
+  if(miaiTopFresh())return armed+"Miaiの候補確率順です。向聴・受け入れは参考値。";
   if(MIAI.client&&!MIAI.failed)
-    return "Miai推論中です。向聴・受け入れ計算による推奨を表示中。"+specialDiscountNote(all);
-  return "向聴・受け入れ計算による推奨です（Miai未接続）。"+specialDiscountNote(all);
+    return armed+"Miai推論中です。向聴・受け入れ計算による推奨を表示中。"+specialDiscountNote(all);
+  return armed+"向聴・受け入れ計算による推奨です（Miai未接続）。"+specialDiscountNote(all);
 }
 /* Miaiが使えないときの表示。推奨手自体は向聴・受け入れ計算で出ていることを明示する。
    単体ファイル表示（file:やプレビュー）では隣のmiaiフォルダ（約51MB）を読めないため、
@@ -2181,11 +2196,11 @@ function tenpaiInfoHtml(selectedTile){
     return t===baseTile(selectedTile)||(p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===t;});
   })?" ※フリテン（待ちが自分の河にある）":"";
   var advice=null;try{advice=riichiAdvice(selectedTile);}catch(e){advice=null;}
-  if(!advice&&canRiichiNow()&&recVisible())advice={choice:"riichi",text:"リーチ推奨：待ち"+total+"枚でテンパイ"};
+  if(!advice&&canRiichiNow()&&recVisible())advice={choice:"riichi",text:"聴牌を取るならリーチ推奨：待ち"+total+"枚でテンパイ"};
   return "テンパイ！ "+tileG(selectedTile)+"を切って待ち "+
     waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join(" ")+
     "（合計"+total+"枚）"+furiten+
-    (advice?' <span class="riichiAdviceText'+(advice.choice==="dama"?" dama":"")+'">'+
+    (advice?' <span class="riichiAdviceText'+(advice.choice!=="riichi"?" dama":"")+'">'+
       esc(advice.text)+"</span>":"");
 }
 function isFuriten(i){
@@ -2219,7 +2234,12 @@ function canRiichiNow(){
 /* ===== リーチ／ダマ推奨 =====
    主根拠はMiai分布の reach_dahai（リーチ打牌）対 dahai（ダマ打牌）。
    Miaiが拮抗／未接続のときは、待ち枚数・ダマ役と翻数・ドラ・フリテン・
-   残り巡目・他家リーチ・点数状況（オーラス順位／親）で判定する。 */
+   残り巡目・他家リーチ・点数状況（オーラス順位／親）で判定する。
+   ただしMiai全体の本命が聴牌を崩す打牌のときは、無条件の「リーチ推奨」と
+   出すと推奨手（崩し打牌）と矛盾するので、「聴牌崩し推奨」か
+   「聴牌を取るならリーチ／ダマ推奨」という条件付き表示にする。
+   リーチ宣言中は推奨プール自体を聴牌打牌に絞る（recCandidates）ので、
+   ここでは宣言中の旨だけを出す。 */
 function miaiRiichiProbs(tenpaiTiles){
   if(!miaiTopFresh())return null;
   var names={};
@@ -2286,6 +2306,15 @@ function riichiAdvice(selectedTile){
   }
   var miai=miaiRiichiProbs(typeof selectedTile==="number"&&opt.tile===selectedTile
     ?[opt.tile]:options.map(function(o){return o.tile;}));
+  if(G.riichiArmed){
+    /* 宣言中は推奨手・%・候補カードが聴牌打牌だけに絞られている。
+       ここでダマ／崩し推奨を重ねると表示が矛盾するので宣言中の旨だけ出す */
+    return {choice:"riichi",label:"リーチ宣言中",
+      reason:"聴牌を保つ打牌だけを推奨に表示",
+      text:"リーチ宣言中：聴牌を保つ打牌だけを推奨に表示",
+      tile:opt.tile,waitTotal:opt.waitTotal,damaHan:opt.damaHan,score:0,
+      miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
+  }
   var factors=[]; /* w>0: リーチ寄り / w<0: ダマ寄り */
   function add(w,text){factors.push({w:w,text:text});}
   if(opt.furiten)add(-3,"フリテンでダマなら待ち替えできる");
@@ -2333,12 +2362,49 @@ function riichiAdvice(selectedTile){
   }).sort(function(a,b){return Math.abs(b.w)-Math.abs(a.w);});
   var reasons=aligned.slice(0,2).map(function(f){return f.text;});
   if(!reasons.length)reasons.push("待ち"+opt.waitTotal+"枚");
-  var label=(choice==="riichi"?"リーチ推奨":"ダマ推奨")+
-    (!decisive&&Math.abs(score)<=1?"（僅差）":"");
   var pct=function(x){return (x*100).toFixed(x<0.1?1:0)+"%";};
-  var text=label+"："+reasons.join("・")+
-    (miai?"（Miai リーチ"+pct(miai.reach)+"・ダマ"+pct(miai.dama)+"）":"");
+  /* Miai全体の本命が聴牌を崩す打牌かを見る。候補カードの%は打牌ごとに
+     reach_dahai＋dahaiを合算したものなので、聴牌打牌の最良%と比べる */
+  var breakBest=null,tenpaiBestProb=0;
+  if(miaiTopFresh()&&G.lastCandidates){
+    options.forEach(function(o){
+      var pr=miaiProbFor(o.tile);
+      if(pr!==null&&pr>tenpaiBestProb)tenpaiBestProb=pr;
+    });
+    G.lastCandidates.forEach(function(cd){
+      if(cd.shanten<=0)return;
+      var pr=miaiProbFor(cd.tile);
+      if(pr!==null&&(!breakBest||pr>breakBest.prob))
+        breakBest={tile:cd.tile,prob:pr};
+    });
+  }
+  var miaiSum=miai?(miai.reach+miai.dama):0;
+  /* リーチ／ダマともほぼ0%なら%表示は無意味なので出さない
+     （Miaiが聴牌打牌自体を選んでいない局面で「0.0%・0.0%」と出ていた） */
+  var miaiPctText=(miai&&miaiSum>=0.01)
+    ?"（Miai リーチ"+pct(miai.reach)+"・ダマ"+pct(miai.dama)+"）":"";
+  if(breakBest&&breakBest.prob>=0.08&&breakBest.prob>tenpaiBestProb&&
+     breakBest.prob>miaiSum){
+    /* Miai本命は聴牌崩し。無条件のリーチ／ダマ推奨とは出さず、
+       聴牌を取る場合の寄りだけを添える */
+    var breakLabel="聴牌崩し推奨";
+    var breakText=breakLabel+"：Miaiは打"+tileName(breakBest.tile)+" "+
+      pct(breakBest.prob)+"（聴牌を取るなら"+
+      (choice==="riichi"?"リーチ":"ダマ")+"寄り）";
+    return {choice:"break",conditionalChoice:choice,label:breakLabel,
+      reason:reasons.join("・"),text:breakText,tile:opt.tile,
+      breakTile:breakBest.tile,breakProb:breakBest.prob,
+      waitTotal:opt.waitTotal,damaHan:opt.damaHan,score:score,
+      miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
+  }
+  /* 本命が崩し打牌でも聴牌打牌の合計が上回る場合は、条件付きで示す */
+  var conditional=!!(breakBest&&breakBest.prob>tenpaiBestProb);
+  var label=(conditional?"聴牌を取るなら":"")+
+    (choice==="riichi"?"リーチ推奨":"ダマ推奨")+
+    (!decisive&&Math.abs(score)<=1?"（僅差）":"");
+  var text=label+"："+reasons.join("・")+miaiPctText;
   return {choice:choice,label:label,reason:reasons.join("・"),text:text,
+    conditional:conditional,breakTile:breakBest?breakBest.tile:null,
     tile:opt.tile,waitTotal:opt.waitTotal,damaHan:opt.damaHan,score:score,
     miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
 }
@@ -2347,9 +2413,9 @@ function riichiAdviceHtml(selectedTile){
   try{a=riichiAdvice(selectedTile);}catch(e){a=null;}
   /* リーチ可能な局面では、判定が空／例外でも推奨を必ず出す（表示なし＝ダマ、にしない） */
   if(!a&&canRiichiNow()&&recVisible())
-    a={choice:"riichi",text:"リーチ推奨：テンパイでリーチできます"};
+    a={choice:"riichi",text:"聴牌を取るならリーチ推奨：テンパイでリーチできます"};
   if(!a)return "";
-  return '<span class="callAdvice riichiAdvice'+(a.choice==="dama"?" dama":"")+'">'+
+  return '<span class="callAdvice riichiAdvice'+(a.choice!=="riichi"?" dama":"")+'">'+
     esc(a.text)+"</span>";
 }
 
@@ -3866,24 +3932,28 @@ function buildSituationJson(){
       doraRemainingAfterDiscard:doraRemainingAfterDiscard(cd.tile),
       programRank:i+1};
   });
-  var withProb=cands.filter(function(c){return c.miaiProb!=null;})
+  var poolNames={};
+  recCandidates().forEach(function(cd){poolNames[tileName(cd.tile)]=1;});
+  var poolCands=cands.filter(function(c){return poolNames[c.discard];});
+  var withProb=poolCands.filter(function(c){return c.miaiProb!=null;})
     .sort(function(a,b){return b.miaiProb-a.miaiProb;});
   withProb.forEach(function(c,i){c.miaiRank=i+1;});
   var recommendation=null;
-  if(cands.length&&miaiTopFresh()&&withProb.length)
-    recommendation={discard:withProb[0].discard,source:"Miai候補確率",
+  if(poolCands.length&&miaiTopFresh()&&withProb.length)
+    recommendation={discard:withProb[0].discard,
+      source:"Miai候補確率"+(G.riichiArmed?"（リーチ宣言中のため聴牌を保つ打牌のみ）":""),
       miaiProbPercent:withProb[0].miaiProbPercent,
       shanten:withProb[0].shanten,ukeire:withProb[0].ukeire,
       effective:withProb[0].effective,
       discardIsDora:withProb[0].discardIsDora,
       doraRemainingAfterDiscard:withProb[0].doraRemainingAfterDiscard};
-  else if(cands.length)
-    recommendation={discard:cands[0].discard,source:"向聴・受け入れ計算",
-      miaiProbPercent:cands[0].miaiProbPercent,
-      shanten:cands[0].shanten,ukeire:cands[0].ukeire,
-      effective:cands[0].effective,
-      discardIsDora:cands[0].discardIsDora,
-      doraRemainingAfterDiscard:cands[0].doraRemainingAfterDiscard};
+  else if(poolCands.length)
+    recommendation={discard:poolCands[0].discard,source:"向聴・受け入れ計算",
+      miaiProbPercent:poolCands[0].miaiProbPercent,
+      shanten:poolCands[0].shanten,ukeire:poolCands[0].ukeire,
+      effective:poolCands[0].effective,
+      discardIsDora:poolCands[0].discardIsDora,
+      doraRemainingAfterDiscard:poolCands[0].doraRemainingAfterDiscard};
   var p=G.players[0];
   return {
     computedNote:"shanten・ukeire・effective・remain・miaiProbはプログラム計算値。再計算せず、この値を正とすること。candidatesは推奨順（programRank）。基本的には向聴→受け入れ順だが、3向聴以上の国士・七対子のみが進む候補は受け入れが細いため順位付けで1向聴分割り引かれている（rankShantenがshantenより大きい候補）。miaiProbがnullの候補はMiai確率なし。doraRemainingAfterDiscardはその打牌の後に手元に残るドラ枚数（プログラム計算値）で、ドラの損得はこの残り枚数で判断すること。",
@@ -3895,7 +3965,8 @@ function buildSituationJson(){
       doraIndicators:doraIndicators().map(tileName),
       dora:doraIndicators().map(function(t){return tileName(doraFromIndicator(t));})},
     self:{name:p.name,seatWind:WINDS[seatWind(0)]+"家",
-      score:G.scores[0],riichi:!!p.riichi,menzen:isMenzen(p),
+      score:G.scores[0],riichi:!!p.riichi,riichiArmed:!!G.riichiArmed,
+      menzen:isMenzen(p),
       hand:p.hand.map(tileName),
       drawn:p.drawn!==null?tileName(p.drawn):null,
       melds:p.melds.map(meldJson),
@@ -3909,6 +3980,11 @@ function buildSituationJson(){
         allDiscards:pl.discardHistory.map(tileName)};
     }),
     recommendation:recommendation,
+    riichiAdvice:(function(){
+      try{var a=riichiAdvice(null);
+        return a?{choice:a.choice,text:a.text}:null;}
+      catch(e){return null;}
+    })(),
     candidates:cands,
     consultation:{
       standings:chatStandings().map(function(x){
@@ -4156,7 +4232,7 @@ function render(){
         return h.replace('class="tile ','class="'+cls);
       }).join("")+"</div></div>";
     if(i===0){
-      var recTile=(recVisible()&&G.phase==="playerTurn"&&G.lastCandidates&&G.lastCandidates.length&&!recTop3Probs().length)?G.lastCandidates[0].tile:null; /* %が出たらカーソルは出さない */
+      var recTile=(recVisible()&&G.phase==="playerTurn"&&G.lastCandidates&&G.lastCandidates.length&&!recTop3Probs().length)?computeRecommendedTile():null; /* %が出たらカーソルは出さない。宣言中は聴牌打牌のみ */
       html+='<div class="hand">';
       p.hand.forEach(function(t,idx){
         var f=tileFace(t),name=tileName(t);
@@ -4184,7 +4260,7 @@ function render(){
   if(!adviceVisible())rec.innerHTML='<p class="note">実践モード：対局中は推奨を表示しません。終了後に総評と牌譜振り返りができます。</p>';
   else if(!SHOW_RECOMMEND)rec.innerHTML='<p class="note">推奨手はオフです。「推奨手: オフ」ボタンでオンに戻せます。</p>';
   else if(G.lastCandidates&&G.lastCandidates.length){
-    var all=G.lastCandidates.slice();
+    var all=recCandidates().slice();
     if(miaiTopFresh()){
       all.forEach(function(cd){cd.miaiProb=miaiProbFor(cd.tile);});
       all.sort(function(a,b){return (b.miaiProb||0)-(a.miaiProb||0);});
@@ -5446,7 +5522,7 @@ function renderPanels(){
   }else if(!SHOW_RECOMMEND){
     rec.innerHTML='<p class="note">推奨手はオフです。推奨カーソルと候補カードを隠しています。「推奨手: オフ」ボタンでオンに戻すと、その手から表示されます。</p>';
   }else if(G&&G.lastCandidates&&G.lastCandidates.length){
-    const all=G.lastCandidates.slice();
+    const all=recCandidates().slice();
     if(miaiTopFresh()){
       all.forEach(cd=>{cd.miaiProb=miaiProbFor(cd.tile);});
       all.sort((a,b)=>(b.miaiProb||0)-(a.miaiProb||0));
