@@ -129,6 +129,13 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
 #callButtons:has(.callProb) .recMark{display:none!important}
 #callButtons:has(.callProb) button.act.rec{outline:none!important;box-shadow:none!important}
+/* 鳴き判断の理由: 各選択肢（チー/ポン/カン/見送る）の根拠をボタン下に一覧表示 */
+#callButtons .callReasons{order:4;flex:1 1 100%;text-align:left;color:#eaf5ee;font-size:13px;line-height:1.55;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.4);border-radius:10px;padding:7px 10px;max-height:34vh;overflow:auto}
+#callButtons .callReasons .crRow{padding:2px 0}
+#callButtons .callReasons .crRow+.crRow{border-top:1px solid rgba(255,255,255,.14)}
+#callButtons .callReasons .crHead{font-weight:900;color:#ffe9a8;white-space:nowrap}
+#callButtons .callReasons .crRow.rec .crHead{color:#ffb300}
+@media(max-width:640px){#callButtons .callReasons{font-size:12px;max-height:30vh}}
 button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 #status{font-weight:bold;margin:2px 0;font-size:14px;line-height:1.5;min-height:1.5em;color:#2c4234}
 #statusChat{display:none;margin-top:8px;padding:9px 11px;background:#eef4ee;border:1px solid #cfe0cf;border-left:4px solid #21915f;border-radius:10px;font-size:13px;line-height:1.65;white-space:pre-wrap;max-height:180px;overflow:auto;color:#24382c}
@@ -2956,6 +2963,126 @@ function callAdviceHtml(pc,advice){
   return '<span class="callAdvice'+(a.call?"":" pass")+'">推奨: '+esc(head)+" — "+esc(a.reason)+
     (a.source?' <span class="src">（'+esc(a.source)+'）</span>':"")+"</span>";
 }
+
+/* ===== 鳴き判断の理由（各選択肢の根拠） =====
+   %（Miai/向聴・役判定）と矛盾しないよう、推奨の断定ではなく
+   向聴・受け入れ・役・ドラ・打点・門前維持などの事実を並べる。
+   鳴く側には不利材料（門前崩れ・役なし等）、見送る側には速度の不利も出す。 */
+function callYakuInfo(allTiles,opt,tile){
+  var labels=[],han=0,prospect=false;
+  var c=countsOf(allTiles);
+  var yakuhaiMeld=opt&&opt.kind!=="chi"&&isYakuhaiTile(baseTile(tile),{seatWind:seatWind(0),roundWind:roundWind()});
+  if(yakuhaiMeld){labels.push("役牌で役確定");han+=1;prospect=true;}
+  else if([31,32,33,27+seatWind(0),27+roundWind()].some(function(t){return c[t]>=3;})){
+    labels.push("役牌刻子あり");han+=1;prospect=true;}
+  var suits={},honor=false,termHonor=0;
+  allTiles.forEach(function(t0){
+    var t=baseTile(t0);
+    if(t>=27){honor=true;termHonor++;}
+    else{suits[Math.floor(t/9)]=1;if(t%9===0||t%9===8)termHonor++;}
+  });
+  if(termHonor===0){labels.push("タンヤオ確定方向");han+=1;prospect=true;}
+  else if(termHonor<=2){labels.push("タンヤオ見込み");han+=1;prospect=true;}
+  if(Object.keys(suits).length<=1&&allTiles.length>=10){
+    if(honor){labels.push("混一色見込み");han+=2;prospect=true;}
+    else{labels.push("清一色見込み");han+=5;prospect=true;}
+  }
+  var pairs=0;for(var t=0;t<34;t++)if(c[t]>=2)pairs++;
+  if(pairs>=5){labels.push("対々和見込み");han+=2;prospect=true;}
+  return {labels:labels,han:han,prospect:prospect};
+}
+function callOptionReason(pc,opt){
+  var p=G.players[0],tile=pc.tile;
+  if(opt.kind==="ron")return "和了できる牌。見送るとフリテンになる";
+  var visible=visibleCounts();
+  var curUke=ukeire(countsOf(p.hand),visible,p.melds.length);
+  var cur=curUke.shanten,menzen=isMenzen(p);
+  var riichiOpp=G.players.some(function(q,i){return i!==0&&q.riichi;});
+  var rest=p.hand.slice();
+  opt.use.forEach(function(t){rest.splice(rest.indexOf(t),1);});
+  var after,uke,best=null,allTiles;
+  if(opt.kind==="kan"){
+    var ku=ukeire(countsOf(rest),visible,p.melds.length+1);
+    after=ku.shanten;uke=ku.total;
+    allTiles=rest.concat(meldTiles(p),opt.use,[tile]);
+  }else{
+    var forbidden=opt.kind==="pon"?[baseTile(tile)]:chiForbidden(baseTile(tile),opt.use.map(baseTile));
+    var cands=discardCandidates(rest,visible,p.melds.length+1,forbidden);
+    best=cands.length?cands[0]:null;
+    after=best?best.shanten:cur;uke=best?best.ukeire:0;
+    var restAfter=rest.slice();
+    if(best)restAfter.splice(restAfter.indexOf(best.tile),1);
+    allTiles=restAfter.concat(meldTiles(p),opt.use,[tile]);
+  }
+  var doraTiles=doraIndicators().map(doraFromIndicator);
+  var isDora=function(t){return doraTiles.indexOf(baseTile(t))>=0||isAkaTile(t);};
+  var doraMeld=opt.use.concat([tile]).filter(isDora).length;
+  var doraTotal=allTiles.filter(isDora).length;
+  var yaku=callYakuInfo(allTiles,opt,tile);
+  var parts=[];
+  if(after<cur)parts.push(cur+"向聴→"+after+"向聴に進む");
+  else if(after===0)parts.push(cur===0?"聴牌を保てる":"聴牌になる");
+  else if(after===cur)parts.push("向聴は"+cur+"のまま進まない");
+  else parts.push(cur+"向聴→"+after+"向聴に後退する");
+  parts.push("受け入れ"+curUke.total+"枚→"+uke+"枚"+
+    (best?"（打"+tileName(best.tile)+"後）":opt.kind==="kan"?"（嶺上ツモ前）":""));
+  if(yaku.labels.length)parts.push(yaku.labels.join("・"));
+  else parts.push(after===0?"役の見込みが薄く役なし聴牌の恐れ":"役の見込みが薄い");
+  if(doraMeld)parts.push("鳴く面子にドラ"+doraMeld+"枚");
+  else if(doraTotal)parts.push("手全体でドラ"+doraTotal+"枚");
+  if(after===0&&best)
+    parts.push(uke>0?"待ち "+effText(best.effective)+"（合計"+uke+"枚）":"待ち牌が残っていない（合計0枚）");
+  var estHan=yaku.han+doraTotal;
+  if(yaku.prospect&&estHan>0)
+    parts.push("打点見込み約"+estHan+"翻"+(after===0?"":"方向"));
+  if(opt.kind==="kan")parts.push("嶺上牌と新ドラが増えるが、守備に使える牌は減る");
+  if(menzen)parts.push("門前を崩しリーチ・門前ツモを失う");
+  if(riichiOpp&&after>0)parts.push("リーチ者に対して聴牌にならない");
+  if(G.wall.length<=16&&after>=2)parts.push("終盤で聴牌まで遠い");
+  return parts.join("・");
+}
+function callPassReason(pc){
+  var p=G.players[0];
+  var visible=visibleCounts();
+  var curUke=ukeire(countsOf(p.hand),visible,p.melds.length);
+  var cur=curUke.shanten,menzen=isMenzen(p);
+  var riichiOpp=G.players.some(function(q,i){return i!==0&&q.riichi;});
+  var parts=[];
+  if(pc.options.some(function(o){return o.kind==="ron";}))
+    parts.push("ロンを見送るとフリテンになる");
+  if(menzen){
+    parts.push("門前維持でリーチ・門前ツモの価値を残せる");
+    if(cur===0)parts.push("聴牌のままリーチを狙える");
+    else if(cur===1)parts.push("1向聴でリーチが見える");
+  }else parts.push("すでに副露済みで、鳴かずに形と受け入れを維持できる");
+  parts.push("現在"+cur+"向聴・受け入れ"+curUke.total+"枚");
+  if(riichiOpp)parts.push("リーチ者に対して無理に開けず降りる余地を残せる");
+  /* 鳴けば向聴が進む場合は速度の不利も明示し、鳴き推奨%と矛盾させない */
+  var faster=pc.options.some(function(o){
+    if(o.kind==="ron"||o.kind==="kan")return false;
+    var rest=p.hand.slice();
+    o.use.forEach(function(t){rest.splice(rest.indexOf(t),1);});
+    var forbidden=o.kind==="pon"?[baseTile(pc.tile)]:chiForbidden(baseTile(pc.tile),o.use.map(baseTile));
+    var cands=discardCandidates(rest,visible,p.melds.length+1,forbidden);
+    return cands.length&&cands[0].shanten<cur;
+  });
+  if(faster)parts.push("ただし鳴くより聴牌は遅くなる");
+  else parts.push("鳴いても向聴は進まない");
+  return parts.join("・");
+}
+function callReasonsHtml(pc,advice,shownOptProbs,passProb){
+  if(!pc||!advice)return "";
+  var rows=pc.options.map(function(o,k){
+    var label=o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー";
+    var prob=shownOptProbs?shownOptProbs[k]:null;
+    var isRec=!!(advice.call&&advice.optionIndex===k);
+    return '<div class="crRow'+(isRec?" rec":"")+'"><span class="crHead">'+label+
+      (prob!=null?" "+recProbText(prob):"")+'</span> '+esc(callOptionReason(pc,o))+"</div>";
+  });
+  rows.push('<div class="crRow'+(!advice.call?" rec":"")+'"><span class="crHead">見送る'+
+    (passProb!=null?" "+recProbText(passProb):"")+'</span> '+esc(callPassReason(pc))+"</div>");
+  return '<div class="callReasons" aria-label="鳴き判断の理由">'+rows.join("")+"</div>";
+}
 function playCallSound(){noiseClack(1800,0.15,0.07,0);tone(660,0.05,0.12,0.02,"triangle");}
 function executeCall(i,discarder,tile,opt){
   G.anyCall=true;
@@ -5769,7 +5896,8 @@ function renderPanels(){
       }).join("")+'<button class="act sub'+(recPass?" rec":"")+'" onclick="playerPass()"'+
         (passProb!=null?' aria-label="見送る（推奨'+recProbText(passProb)+'）"':
           recPass?' aria-label="見送る（推奨）"':"")+">"+
-        (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>";
+        (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>"+
+        callReasonsHtml(G.pendingCall,advice,shownOptProbs,passProb);
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
       html=(canRiichi
         ?'<span class="callPrompt">テンパイ！リーチできます</span>'+riichiAdviceHtml(hoverOwnHand?hoverTile:null)+
