@@ -101,9 +101,9 @@ button.act:disabled{background:#9db8ab;cursor:default}
 button.act.warn{background:linear-gradient(160deg,#e53935,#8e1414)}
 button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons:empty{display:none}
-#callButtons.overlay{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;justify-content:center;align-items:center;max-width:94vw;margin:0;padding:12px 14px;background:rgba(8,32,22,.94);border:2px solid #e3b93c;border-radius:16px;box-shadow:0 14px 36px #000c}
+#callButtons.overlay{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;justify-content:center;align-items:center;width:min(920px,94vw);max-width:94vw;max-height:calc(100dvh - 20px);overflow-y:auto;margin:0;padding:12px 14px;background:rgba(8,32,22,.94);border:2px solid #e3b93c;border-radius:16px;box-shadow:0 14px 36px #000c}
 #callButtons .callPrompt{order:1;color:#fff;font-weight:900;font-size:17px;margin-right:4px;white-space:nowrap}
-#callButtons.overlay button.act{order:3;font-size:17px;padding:13px 22px}
+#callButtons.overlay button.act{order:4;font-size:17px;padding:13px 22px}
 #callButtons button.act{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 #callButtons .tile.small{width:24px;height:34px;border-bottom-width:3px;flex:0 0 auto}
 #callButtons .callPrompt{display:inline-flex;align-items:center;gap:6px}
@@ -129,13 +129,13 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
 #callButtons:has(.callProb) .recMark{display:none!important}
 #callButtons:has(.callProb) button.act.rec{outline:none!important;box-shadow:none!important}
-/* 鳴き判断の理由: 各選択肢（チー/ポン/カン/見送る）の根拠をボタン下に一覧表示 */
-#callButtons .callReasons{order:4;flex:1 1 100%;text-align:left;color:#eaf5ee;font-size:13px;line-height:1.55;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.4);border-radius:10px;padding:7px 10px;max-height:34vh;overflow:auto}
+/* 鳴き判断の理由: 各選択肢の根拠を推奨文とボタンの間に一覧表示（ボタン下だと画面下で切れるため上に出す。内部スクロールで隠さない） */
+#callButtons .callReasons{order:3;flex:1 1 100%;text-align:left;color:#eaf5ee;font-size:13px;line-height:1.55;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.4);border-radius:10px;padding:7px 10px}
 #callButtons .callReasons .crRow{padding:2px 0}
 #callButtons .callReasons .crRow+.crRow{border-top:1px solid rgba(255,255,255,.14)}
 #callButtons .callReasons .crHead{font-weight:900;color:#ffe9a8;white-space:nowrap}
 #callButtons .callReasons .crRow.rec .crHead{color:#ffb300}
-@media(max-width:640px){#callButtons .callReasons{font-size:12px;max-height:30vh}}
+@media(max-width:640px){#callButtons .callReasons{font-size:12px}}
 button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 #status{font-weight:bold;margin:2px 0;font-size:14px;line-height:1.5;min-height:1.5em;color:#2c4234}
 #statusChat{display:none;margin-top:8px;padding:9px 11px;background:#eef4ee;border:1px solid #cfe0cf;border-left:4px solid #21915f;border-radius:10px;font-size:13px;line-height:1.65;white-space:pre-wrap;max-height:180px;overflow:auto;color:#24382c}
@@ -281,7 +281,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   button.act{flex:1 1 auto;min-height:52px;padding:12px 10px;font-size:16px;touch-action:manipulation}
   /* 手牌バーの高さ（牌の高さ≒画面幅/10＋上下余白42px）より上に置き、
      ツモ／鳴きオーバーレイが手牌バーのタップを塞がないようにする */
-  #callButtons.overlay{left:8px;right:8px;bottom:calc(10vw + 50px + env(safe-area-inset-bottom));transform:none;flex-wrap:wrap;padding:10px}
+  #callButtons.overlay{left:8px;right:8px;width:auto;bottom:calc(10vw + 50px + env(safe-area-inset-bottom));max-height:calc(100dvh - 10vw - 70px);transform:none;flex-wrap:wrap;padding:10px}
   #callButtons .callPrompt{flex:1 1 100%;text-align:center;white-space:normal;font-size:16px}
   #callButtons.overlay button.act{flex:1 1 30%;font-size:17px;padding:14px 8px}
   #log{height:84px;font-size:12px}
@@ -3076,11 +3076,13 @@ function callReasonsHtml(pc,advice,shownOptProbs,passProb){
     var label=o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー";
     var prob=shownOptProbs?shownOptProbs[k]:null;
     var isRec=!!(advice.call&&advice.optionIndex===k);
+    var reason="";try{reason=callOptionReason(pc,o);}catch(e){console.error(e);reason="（理由を計算できませんでした）";}
     return '<div class="crRow'+(isRec?" rec":"")+'"><span class="crHead">'+label+
-      (prob!=null?" "+recProbText(prob):"")+'</span> '+esc(callOptionReason(pc,o))+"</div>";
+      (prob!=null?" "+recProbText(prob):"")+'</span> '+esc(reason)+"</div>";
   });
+  var passReason="";try{passReason=callPassReason(pc);}catch(e){console.error(e);passReason="（理由を計算できませんでした）";}
   rows.push('<div class="crRow'+(!advice.call?" rec":"")+'"><span class="crHead">見送る'+
-    (passProb!=null?" "+recProbText(passProb):"")+'</span> '+esc(callPassReason(pc))+"</div>");
+    (passProb!=null?" "+recProbText(passProb):"")+'</span> '+esc(passReason)+"</div>");
   return '<div class="callReasons" aria-label="鳴き判断の理由">'+rows.join("")+"</div>";
 }
 function playCallSound(){noiseClack(1800,0.15,0.07,0);tone(660,0.05,0.12,0.02,"triangle");}
@@ -5881,7 +5883,9 @@ function renderPanels(){
       }
       const recPass=!!(advice&&!advice.call&&!hasCallProb);
       cb.classList.toggle("hasRec",recIndex>=0||recPass);
-      html='<span class="callPrompt">'+prompt+"</span>"+callAdviceHtml(G.pendingCall,advice)+G.pendingCall.options.map((o,k)=>{
+      /* 理由一覧はボタンより上（推奨文の直下）に置く。ボタン下だと画面下端で切れて見えない */
+      html='<span class="callPrompt">'+prompt+"</span>"+callAdviceHtml(G.pendingCall,advice)+
+        callReasonsHtml(G.pendingCall,advice,shownOptProbs,passProb)+G.pendingCall.options.map((o,k)=>{
         const label=o.kind==="ron"?"ロン"+tileHtml(G.pendingCall.tile,true,true):
           o.kind==="pon"?"ポン"+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true):
           o.kind==="kan"?"カン"+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true):
@@ -5896,8 +5900,7 @@ function renderPanels(){
       }).join("")+'<button class="act sub'+(recPass?" rec":"")+'" onclick="playerPass()"'+
         (passProb!=null?' aria-label="見送る（推奨'+recProbText(passProb)+'）"':
           recPass?' aria-label="見送る（推奨）"':"")+">"+
-        (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>"+
-        callReasonsHtml(G.pendingCall,advice,shownOptProbs,passProb);
+        (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>";
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
       html=(canRiichi
         ?'<span class="callPrompt">テンパイ！リーチできます</span>'+riichiAdviceHtml(hoverOwnHand?hoverTile:null)+
