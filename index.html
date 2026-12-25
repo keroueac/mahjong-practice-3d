@@ -109,14 +109,12 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons .callPrompt{display:inline-flex;align-items:center;gap:6px}
 #callButtons .callPrompt .tile.small{width:26px;height:36px}
 #callButtons .callAdvice{display:block;flex:1 1 100%;order:2;text-align:center;color:#ffe9a8;font-weight:900;font-size:16px;line-height:1.45;background:rgba(255,255,255,.12);border:1px solid rgba(255,233,168,.55);border-radius:10px;padding:6px 10px}
-#callButtons .callAdvice.pass{color:#cfe8d8}
 #callButtons .callAdvice.riichiAdvice{color:#ffd7d7}
 #callButtons .callAdvice.riichiAdvice.dama{color:#c9e7ff}
 #tenpaiInfo .riichiAdviceText,#tenpaiOverlay .riichiAdviceText{color:#8a1c1c}
 #tenpaiInfo .riichiAdviceText.dama,#tenpaiOverlay .riichiAdviceText.dama{color:#145c8a}
-#callButtons .callAdvice .src{opacity:.75;font-weight:600;font-size:12px}
 /* 鳴き推奨カーソル: 推奨ボタンに金枠＋▼（静止表示、推奨オフ時は付けない）。
-   ▼の分だけボタン行の上に余白を確保し、推奨文と重ならないようにする */
+   ▼の分だけボタン行の上に余白を確保し、理由一覧と重ならないようにする */
 #callButtons.hasRec button.act{margin-top:20px}
 #callButtons button.act{position:relative}
 #callButtons button.act.rec{outline:3px solid #ffb300;outline-offset:2px;box-shadow:0 0 0 2px #7a4d00,0 0 18px #ffb300cc}
@@ -129,7 +127,7 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
 #callButtons:has(.callProb) .recMark{display:none!important}
 #callButtons:has(.callProb) button.act.rec{outline:none!important;box-shadow:none!important}
-/* 鳴き判断の理由: 各選択肢の根拠を推奨文とボタンの間に一覧表示（ボタン下だと画面下で切れるため上に出す。内部スクロールで隠さない） */
+/* 鳴き判断の理由: 各選択肢の根拠をボタンの上に一覧表示（ボタン下だと画面下で切れるため上に出す。内部スクロールで隠さない） */
 #callButtons .callReasons{order:3;flex:1 1 100%;text-align:left;color:#eaf5ee;font-size:13px;line-height:1.55;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.4);border-radius:10px;padding:7px 10px}
 #callButtons .callReasons .crRow{padding:2px 0}
 #callButtons .callReasons .crRow+.crRow{border-top:1px solid rgba(255,255,255,.14)}
@@ -2955,15 +2953,6 @@ function callAdvice(pc){
   if(!recVisible())return null;
   return callAdviceInner(pc);
 }
-function callAdviceHtml(pc,advice){
-  var a=advice===undefined?callAdvice(pc):advice;
-  if(!a)return "";
-  var head=a.call?(a.kindLabel==="ロン"?"ロンがおすすめ":"鳴くのがおすすめ（"+a.kindLabel+"）")
-    :"見送りがおすすめ";
-  return '<span class="callAdvice'+(a.call?"":" pass")+'">推奨: '+esc(head)+" — "+esc(a.reason)+
-    (a.source?' <span class="src">（'+esc(a.source)+'）</span>':"")+"</span>";
-}
-
 /* ===== 鳴き判断の理由（各選択肢の根拠） =====
    %（Miai/向聴・役判定）と矛盾しないよう、推奨の断定ではなく
    向聴・受け入れ・役・ドラ・打点・門前維持などの事実を並べる。
@@ -5883,8 +5872,9 @@ function renderPanels(){
       }
       const recPass=!!(advice&&!advice.call&&!hasCallProb);
       cb.classList.toggle("hasRec",recIndex>=0||recPass);
-      /* 理由一覧はボタンより上（推奨文の直下）に置く。ボタン下だと画面下端で切れて見えない */
-      html='<span class="callPrompt">'+prompt+"</span>"+callAdviceHtml(G.pendingCall,advice)+
+      /* 理由一覧はボタンより上に置く。ボタン下だと画面下端で切れて見えない。
+         「推奨: ○○がおすすめ — Miai候補確率…」の行は理由一覧とボタン%で足りるため出さない */
+      html='<span class="callPrompt">'+prompt+"</span>"+
         callReasonsHtml(G.pendingCall,advice,shownOptProbs,passProb)+G.pendingCall.options.map((o,k)=>{
         const label=o.kind==="ron"?"ロン"+tileHtml(G.pendingCall.tile,true,true):
           o.kind==="pon"?"ポン"+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true)+tileHtml(G.pendingCall.tile,true,true):
