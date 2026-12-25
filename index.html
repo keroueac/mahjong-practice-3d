@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>麻雀練習卓 3D版（Miai推奨＋フリーチャット相談）</title>
 <style>
 *{box-sizing:border-box}
@@ -149,6 +150,13 @@ button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 .dangerBadge.lv2{background:#e8a100;color:#3a2a00}.dangerBadge.lv3{background:#c62828}
 .pushFold{background:#fdf3e3;border:2px solid #e0a800;border-radius:12px;padding:8px 11px;margin-top:8px;font-size:13px;line-height:1.6;color:#4a3500;overflow-wrap:anywhere}
 .pushFold b{color:#8a1c1c}
+/* 押し引きバー: 候補カードや3Dスプライトとは独立に、卓の下へ必ず出す */
+#pushFoldBar{display:none;background:#fdf3e3;border:2px solid #e0a800;border-radius:12px;padding:8px 11px;margin:8px auto 0;max-width:min(100%,98vw);font-size:13px;line-height:1.6;color:#4a3500;overflow-wrap:anywhere}
+#pushFoldBar.show{display:block}
+#pushFoldBar b{color:#8a1c1c}
+#pushFoldBar .pfChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+#pushFoldBar .pfChip{display:inline-flex;align-items:center;gap:3px;background:#fffdf4;border:1px solid #d8c88f;border-radius:8px;padding:1px 5px;font-weight:800}
+@media(max-width:640px){#pushFoldBar{margin:6px 8px 0;font-size:12px}}
 #recommend{min-height:430px}
 #chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:14px;max-width:88%;padding:9px 12px;border-radius:16px}
@@ -371,6 +379,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
   <div id="mobileHand" aria-label="自分の手牌（タップで打牌）"></div>
+  <div id="pushFoldBar" aria-live="polite"></div>
   <div id="tenpaiOverlay" aria-live="polite"></div>
   <div class="card statusCard">
    <div class="statusMain">
@@ -5559,7 +5568,32 @@ function renderRoundResult(){
     '<div class="roundResultMoves">'+moveRows+"</div>"+finalHtml+button+"</div>";
   el.className="show";el._shownResult=r;
 }
+/* 押し引きバー描画: 推奨候補の有無・3D表示に依存せず、
+   相手リーチ中の自分の打牌番なら卓の下に必ず出す */
+function renderPushFoldBar(){
+  const el=document.getElementById("pushFoldBar");
+  if(!el)return;
+  let danger=null;
+  try{danger=pushFoldDanger();}catch(e){console.error(e);}
+  if(!danger){el.className="";el.innerHTML="";return;}
+  const tiles=G.players[0].hand.map(t=>({t:t,drawn:false}));
+  if(G.players[0].drawn!==null)tiles.push({t:G.players[0].drawn,drawn:true});
+  const counts=[0,0,0,0];
+  tiles.forEach(o=>{const dg=danger.byTile[baseTile(o.t)];if(dg)counts[dg.level]++;});
+  const chips=tiles.map(o=>{
+    const dg=danger.byTile[baseTile(o.t)];
+    if(!dg)return "";
+    return '<span class="pfChip">'+esc(tileName(o.t))+(o.drawn?"（ツモ）":"")+
+      ' <span class="dangerBadge lv'+dg.level+'">'+dg.label+"</span></span>";
+  }).join("");
+  el.innerHTML="<b>押し引き</b> "+
+    danger.opps.map(i=>esc(G.players[i].name)).join("・")+"リーチ中。手牌は安全"+
+    counts[0]+"枚・安全寄り"+counts[1]+"枚・注意"+counts[2]+"枚・危険"+counts[3]+"枚。"+
+    '<div class="pfChips">'+chips+"</div>";
+  el.className="show";
+}
 function renderPanels(){
+  renderPushFoldBar();
   renderRoundResult();
   renderDoraWall();
   renderMobileHand();
@@ -5653,21 +5687,8 @@ function renderPanels(){
     }
     const top=all.slice(0,5);
     const maxU=Math.max.apply(null,top.map(x=>x.ukeire).concat([1]));
-    const danger=pushFoldDanger(); /* 相手リーチ時の押し引き表示 */
+    const danger=pushFoldDanger(); /* 相手リーチ時: 候補カードの危険度バッジ用（サマリーは卓下の押し引きバー） */
     let pushFoldHtml="";
-    if(danger){
-      const counts=[0,0,0,0];
-      G.players[0].hand.concat(G.players[0].drawn!==null?[G.players[0].drawn]:[])
-        .forEach(t=>{const dg=danger.byTile[baseTile(t)];if(dg)counts[dg.level]++;});
-      const recDg=top.length?danger.byTile[baseTile(top[0].tile)]:null;
-      pushFoldHtml='<div class="pushFold"><b>押し引き</b> '+
-        danger.opps.map(i=>esc(G.players[i].name)).join("・")+"リーチ中。手牌は安全"+
-        counts[0]+"枚・安全寄り"+counts[1]+"枚・注意"+counts[2]+"枚・危険"+counts[3]+"枚。"+
-        (recDg?"推奨1位の打"+tileName(top[0].tile)+"は"+recDg.label+"（"+esc(recDg.reason)+"）"+
-          (recDg.level>=2?"で、%上は押す判断になっています。":"です。"):"")+
-        '<br><span class="note">危険度は現物・筋・壁・字牌の見え枚数からの目安です。'+
-        "推奨%（Miaiの総合判断）と合わせて見てください。牌の上の色ラベルが各牌の危険度です。</span></div>";
-    }
     rec.innerHTML=pushFoldHtml+'<div class="candcards">'+top.map((cd,k)=>{
       const dg=danger?danger.byTile[baseTile(cd.tile)]:null;
       return '<div class="candcard'+(k===0?" best":"")+'">'+tileHtml(cd.tile,false,true)+
