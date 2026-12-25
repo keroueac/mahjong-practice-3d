@@ -143,6 +143,12 @@ button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 .candcard .bar{height:7px;background:#dde8dd;border-radius:4px;overflow:hidden;margin-top:3px}
 .candcard .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb300,#ff7a00)}
 .badge.gold{background:linear-gradient(120deg,#e3b93c,#b8860b);color:#fff;font-size:11px;padding:2px 8px;border-radius:9px}
+/* 押し引き表示: 相手リーチ時の危険度ラベル（安全/安全寄り/注意/危険） */
+.dangerBadge{display:inline-block;padding:1px 8px;border-radius:999px;font-weight:900;font-size:11px;color:#fff;vertical-align:1px}
+.dangerBadge.lv0{background:#1b7a43}.dangerBadge.lv1{background:#2e7d6b}
+.dangerBadge.lv2{background:#e8a100;color:#3a2a00}.dangerBadge.lv3{background:#c62828}
+.pushFold{background:#fdf3e3;border:2px solid #e0a800;border-radius:12px;padding:8px 11px;margin-top:8px;font-size:13px;line-height:1.6;color:#4a3500;overflow-wrap:anywhere}
+.pushFold b{color:#8a1c1c}
 #recommend{min-height:430px}
 #chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:14px;max-width:88%;padding:9px 12px;border-radius:16px}
@@ -239,6 +245,14 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
     font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
+  /* 押し引きラベル: 牌面の上部に小さな色ピル（%は牌の下、▼は牌の上なので重ならない） */
+  #mobileHand .dangerMark{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;
+    padding:0 3px;border-radius:999px;font-size:9px;font-weight:900;line-height:1.5;color:#fff;
+    white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+  #mobileHand .dangerMark.lv0{background:rgba(27,122,67,.95)}
+  #mobileHand .dangerMark.lv1{background:rgba(46,125,107,.95)}
+  #mobileHand .dangerMark.lv2{background:rgba(232,161,0,.96);color:#3a2a00}
+  #mobileHand .dangerMark.lv3{background:rgba(198,40,40,.96)}
   /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
   #mobileHand:has(.recProb) .recMark{display:none!important}
   #mobileHand:has(.recProb) button.rec{outline:none!important;transform:none!important;
@@ -352,7 +366,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。相手がリーチしている自分の打牌番では、押し引き表示として手牌の各牌に危険度ラベル（安全＝現物／安全寄り／注意／危険）が出て、推奨候補カードに現物・筋・壁・字牌の見え枚数などの根拠が付きます。危険度は目安で、推奨%（Miaiの総合判断）と合わせて見てください。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -2509,6 +2523,83 @@ function cpuDanger(tile,opp,visible){
   if(r===0||r===8)return 3;
   if(r===1||r===7)return 4;
   return 6;
+}
+/* ===== 押し引き表示（相手リーチ時の危険度） =====
+   自分の打牌番に相手がリーチしているとき、手牌の各牌について
+   現物・筋・壁・字牌の見え枚数から安全／危険の目安を出す。
+   推奨%（Miaiの総合判断）とは別軸の目安で、%表示・カーソルの
+   既存ルール（%が出たらカーソルは出さない）には影響しない。
+   複数リーチのときは最も危険な相手に対する評価を採用する
+   （現物で安全と言えるのは全リーチ者の河にある牌だけ）。 */
+function dangerVsRiichi(tile,oppIdx,visible){
+  var opp=G.players[oppIdx],bt=baseTile(tile),river={};
+  (opp.discardHistory||[]).forEach(function(x){river[baseTile(x)]=true;});
+  if(river[bt])return {score:0,reason:"現物"};
+  if(bt>=27){
+    var vis=visible[bt];
+    var yakuhai=bt>=31||bt===27+roundWind()||bt===27+seatWind(oppIdx);
+    return {score:vis>=3?1:vis===2?2:yakuhai?4:3,
+      reason:tileName(bt)+" "+vis+"枚見え"+(yakuhai?"・役牌":"")};
+  }
+  var suit=Math.floor(bt/9),r=bt%9+1;
+  var sujiTiles=[];
+  if(r-3>=1)sujiTiles.push(r-3);
+  if(r+3<=9)sujiTiles.push(r+3);
+  var sujiHit=sujiTiles.filter(function(x){return river[suit*9+x-1];}).length;
+  var fullSuji=sujiHit===sujiTiles.length;
+  var halfSuji=sujiHit>0&&!fullSuji;
+  /* 壁: 両面・辺張の待ち形（r-2,r-1）／（r+1,r+2）のどちらかが
+     4枚見えの牌を含むとその形では待てない。両方潰れれば壁（ワンチャンス） */
+  var sources=[];
+  if(r-2>=1)sources.push([r-2,r-1]);
+  if(r+2<=9)sources.push([r+1,r+2]);
+  var kabeTiles=[];
+  sources.forEach(function(src){src.forEach(function(x){
+    if(visible[suit*9+x-1]>=4&&kabeTiles.indexOf(x)<0)kabeTiles.push(x);
+  });});
+  var aliveSources=sources.filter(function(src){
+    return !src.some(function(x){return visible[suit*9+x-1]>=4;});
+  });
+  var kabe=sources.length>0&&aliveSources.length===0;
+  var base=(r===1||r===9)?2:(r===2||r===8)?3:(r===3||r===7)?4:5;
+  var score=base-(fullSuji?2:halfSuji?1:0)-(kabe?2:kabeTiles.length?1:0);
+  if(score<1)score=1; /* 現物以外は安全（0）にはしない */
+  var reason=fullSuji?(sujiTiles.length===2?"両筋":"筋"):halfSuji?"片筋":"無筋";
+  if(kabe)reason+="・壁（"+kabeTiles.map(function(x){
+    return tileName(suit*9+x-1);}).join("・")+"4枚見え）";
+  else if(kabeTiles.length)reason+="・壁寄り（"+kabeTiles.map(function(x){
+    return tileName(suit*9+x-1);}).join("・")+"4枚見え）";
+  if(r>=4&&r<=6)reason+="・中張";
+  else if(r===1||r===9)reason+="・端牌";
+  return {score:score,reason:reason};
+}
+/* 押し引き表示の対象局面なら {opps,byTile} を返す。対象外は null。
+   実践モード・推奨オフ（recVisible false）では出さない。
+   自分がリーチ中は打牌を選べないので出さない（リーチ宣言中は出す）。 */
+function pushFoldDanger(){
+  if(!G||!G.players||REPLAY||G.phase!=="playerTurn"||!recVisible())return null;
+  if(G.players[0].riichi)return null;
+  var opps=[];
+  G.players.forEach(function(p,i){if(i!==0&&p.riichi)opps.push(i);});
+  if(!opps.length)return null;
+  var visible=visibleCounts(),byTile={};
+  var tiles=G.players[0].hand.concat(
+    G.players[0].drawn!==null?[G.players[0].drawn]:[]);
+  tiles.forEach(function(t){
+    var bt=baseTile(t);
+    if(byTile[bt])return;
+    var worst=null;
+    opps.forEach(function(i){
+      var d=dangerVsRiichi(bt,i,visible);d.opp=i;
+      if(!worst||d.score>worst.score)worst=d;
+    });
+    var level=worst.score===0?0:worst.score===1?1:worst.score<=3?2:3;
+    byTile[bt]={tile:bt,score:worst.score,level:level,
+      label:["安全","安全寄り","注意","危険"][level],
+      short:["安全","寄り","注意","危険"][level],
+      reason:(opps.length>1?G.players[worst.opp].name+"に":"")+worst.reason};
+  });
+  return {opps:opps,byTile:byTile};
 }
 function cpuSelFor(i,tile){
   var p=G.players[i];
@@ -4718,6 +4809,24 @@ function makeRecProbSprite(text,rank){
   sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
   return sp;
 }
+/* 押し引きラベル（安全/安全寄り/注意/危険）: 自家手牌の牌の上に出す小さなピル */
+function makeDangerSprite(text,level){
+  const cv=document.createElement("canvas");cv.width=256;cv.height=96;
+  const cx=cv.getContext("2d");
+  const bg=["rgba(27,122,67,0.96)","rgba(46,125,107,0.96)",
+    "rgba(232,161,0,0.97)","rgba(198,40,40,0.96)"][level];
+  cx.fillStyle=bg;
+  cx.strokeStyle="rgba(255,255,255,0.65)";cx.lineWidth=5;
+  cx.beginPath();cx.roundRect(28,14,200,68,34);cx.fill();cx.stroke();
+  cx.fillStyle=level===2?"#3a2a00":"#fff";
+  cx.font="800 "+(text.length>=4?44:54)+"px sans-serif";
+  cx.textAlign="center";cx.textBaseline="middle";
+  cx.fillText(text,128,50);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
+  return sp;
+}
 function drawCenter(){
   if(!centerCanvas||!G||!G.players)return;
   const key=[G.scores.join(","),G.dealer,roundLabel(),G.wall.length].join("|");
@@ -5192,6 +5301,7 @@ function render3D(){
       const recProbs={};const recProbMarked=new Set();
       const recProbList=recTop3Probs();
       recProbList.forEach(r=>{recProbs[r.tile]=r;});
+      const danger=pushFoldDanger(); /* 相手リーチ時の押し引きラベル */
       tiles.forEach((o,k)=>{
         const m=ownTile(o.t);
         const gapOffset=(o.sel==="drawn")?OWN_DRAW_GAP/2:-OWN_DRAW_GAP/2;
@@ -5212,6 +5322,17 @@ function render3D(){
             .addScaledVector(upDir,-(OWN_H/2+0.26))
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(sp);
+        }
+        /* 押し引きラベルを牌の上に。カーソル（▼）が出る牌だけ一段上へずらして重ねない */
+        const dg=danger?danger.byTile[baseTile(o.t)]:null;
+        if(dg){
+          const cursorHere=o.t===recTile&&!recProbList.length&&
+            (G.phase==="playerTurn"||REPLAY);
+          const dsp=makeDangerSprite(dg.label,dg.level);
+          dsp.position.copy(m.position)
+            .addScaledVector(upDir,OWN_H/2+(cursorHere?0.95:0.26))
+            .addScaledVector(faceNormal,OWN_D/2+0.06);
+          g.add(dsp);
         }
         if(o.t===recTile&&!recProbList.length&&(G.phase==="playerTurn"||REPLAY)){ /* %が出たら金枠＋▼カーソルは出さない */
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
@@ -5269,21 +5390,24 @@ function renderMobileHand(){
   const recProbs={};const recProbMarked=new Set();
   const recProbList=recTop3Probs();
   recProbList.forEach(r=>{recProbs[r.tile]=r;});
+  const danger=pushFoldDanger(); /* 相手リーチ時の押し引きラベル */
   const btn=(t,sel,drawn)=>{
     const name=tileName(t);
     const isRec=t===recTile&&!recProbList.length&&!recMarked; /* %が出たら金枠＋▼カーソルは出さない */
     if(isRec)recMarked=true;
     const rp=(recProbs[t]&&!recProbMarked.has(t))?recProbs[t]:null;
     if(rp)recProbMarked.add(t);
+    const dg=danger?danger.byTile[baseTile(t)]:null;
     const isDora=isDoraTile(t);
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
       (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
-      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(isDora?"（ドラ）":"")+'" title="'+name+'" '+
+      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+(isDora?"（ドラ）":"")+'" title="'+name+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+'" '+
       'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
       (rp?'<span class="recProb rank'+rp.rank+'" aria-hidden="true">'+recProbText(rp.prob)+"</span>":"")+
+      (dg?'<span class="dangerMark lv'+dg.level+'" aria-hidden="true">'+dg.short+"</span>":"")+
       tileSVG(t)+"</button>";
   };
   let html=p.hand.map((t,idx)=>btn(t,idx,false)).join("");
@@ -5529,12 +5653,31 @@ function renderPanels(){
     }
     const top=all.slice(0,5);
     const maxU=Math.max.apply(null,top.map(x=>x.ukeire).concat([1]));
-    rec.innerHTML='<div class="candcards">'+top.map((cd,k)=>
-      '<div class="candcard'+(k===0?" best":"")+'">'+tileHtml(cd.tile,false,true)+
+    const danger=pushFoldDanger(); /* 相手リーチ時の押し引き表示 */
+    let pushFoldHtml="";
+    if(danger){
+      const counts=[0,0,0,0];
+      G.players[0].hand.concat(G.players[0].drawn!==null?[G.players[0].drawn]:[])
+        .forEach(t=>{const dg=danger.byTile[baseTile(t)];if(dg)counts[dg.level]++;});
+      const recDg=top.length?danger.byTile[baseTile(top[0].tile)]:null;
+      pushFoldHtml='<div class="pushFold"><b>押し引き</b> '+
+        danger.opps.map(i=>esc(G.players[i].name)).join("・")+"リーチ中。手牌は安全"+
+        counts[0]+"枚・安全寄り"+counts[1]+"枚・注意"+counts[2]+"枚・危険"+counts[3]+"枚。"+
+        (recDg?"推奨1位の打"+tileName(top[0].tile)+"は"+recDg.label+"（"+esc(recDg.reason)+"）"+
+          (recDg.level>=2?"で、%上は押す判断になっています。":"です。"):"")+
+        '<br><span class="note">危険度は現物・筋・壁・字牌の見え枚数からの目安です。'+
+        "推奨%（Miaiの総合判断）と合わせて見てください。牌の上の色ラベルが各牌の危険度です。</span></div>";
+    }
+    rec.innerHTML=pushFoldHtml+'<div class="candcards">'+top.map((cd,k)=>{
+      const dg=danger?danger.byTile[baseTile(cd.tile)]:null;
+      return '<div class="candcard'+(k===0?" best":"")+'">'+tileHtml(cd.tile,false,true)+
       '<div class="meta"><b>打'+tileName(cd.tile)+"</b> "+(cd.miaiProb!=null?"Miai "+(cd.miaiProb*100).toFixed(1)+"% ・ ":"")+cd.shanten+"向聴・受け入れ"+cd.ukeire+"枚"+
       (k===0?' <span class="badge gold">推奨</span>':"")+
       '<div class="bar"><i style="width:'+Math.round(cd.ukeire/maxU*100)+'%"></i></div>'+
-      "有効牌 "+esc(effText(cd.effective))+"</div></div>").join("")+"</div>"+
+      "有効牌 "+esc(effText(cd.effective))+
+      (dg?'<br><span class="dangerBadge lv'+dg.level+'">'+dg.label+"</span> "+esc(dg.reason):"")+
+      "</div></div>";
+    }).join("")+"</div>"+
       '<p class="note">'+miaiRecNote(all)+"</p>";
   }
   if(!G||!G.players)return;
