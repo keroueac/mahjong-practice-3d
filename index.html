@@ -1215,6 +1215,8 @@ function applyTitleSelection(){
   if(typeof updateResumeButton==="function")updateResumeButton();
 }
 function openTitle(){
+  if(window.__titleStarted&&typeof saveResumeNow==="function")saveResumeNow(); /* 開く直前の局面を保存してからボタン表示を更新 */
+  window.__titleShown=true;
   applyTitleSelection();
   if(typeof updateTitleMiaiGate==="function")updateTitleMiaiGate();
   var el=document.getElementById("titleScreen");
@@ -1243,6 +1245,8 @@ function resumeAfterPause(){
 }
 function closeTitle(){
   hideTitle();
+  /* 起動直後の仮対局でも「閉じる（対局に戻る）」で遊び始めたら保存対象にする */
+  window.__titleStarted=true;RESUME_ARMED=true;RESUME_LAST_SAVE=0;saveResumeNow();
   if(TITLE_PAUSED){TITLE_PAUSED=false;resumeAfterPause();}
 }
 function startFromTitle(){
@@ -1254,12 +1258,23 @@ function startFromTitle(){
    安定局面（自分の打牌番・鳴き判断・CPU打牌番・ツモ前・局終了）だけを保存する。
    busy（打牌直後のロン/鳴き解決待ち等）は保留中のタイマー内容を復元できないため
    保存せず、直前の安定局面から再開する。起動直後のタイトル表示中は仮の対局が
-   裏で動いているので、「対局開始」か「続きから」を選ぶまで保存しない
-   （保存済みの続きを仮対局で上書きしないため）。 */
+   裏で動いているので、タイトルが開いている間は保存しない（保存済みの続きを
+   仮対局で上書きしないため）。タイトルを閉じて対局画面で遊び始めたら
+   （「対局開始」「続きから」以外に「閉じる（対局に戻る）」でも）保存を有効化する。 */
 var RESUME_KEY="mahjong3dResumeV1";
 var RESUME_ARMED=false;
 var RESUME_LAST_SAVE=0,RESUME_SAVE_TIMER=null;
 var RESUME_STABLE={playerTurn:1,callDecision:1,cpuTurn:1,draw:1,roundEnd:1};
+function resumeArmIfPlaying(){
+  /* タイトルを一度表示した後、タイトルが閉じていて対局画面で遊んでいるなら保存を有効化。
+     起動直後（タイトル表示前）の仮対局の初期描画では有効化しないので、
+     保存済みの続きを仮対局で上書きしない。 */
+  if(RESUME_ARMED||REPLAY||!G||!G.players||G.over)return;
+  if(!window.__titleShown)return;
+  var el=document.getElementById("titleScreen");
+  if(el&&el.classList.contains("show"))return;
+  RESUME_ARMED=true;RESUME_LAST_SAVE=0;
+}
 function resumePayload(){
   try{
     var p=JSON.parse(localStorage.getItem(RESUME_KEY)||"null");
@@ -1271,6 +1286,7 @@ function resumePayload(){
 }
 function clearResume(){try{localStorage.removeItem(RESUME_KEY);}catch(e){}}
 function saveResumeNow(){
+  resumeArmIfPlaying();
   if(!RESUME_ARMED||REPLAY||!G||!G.players)return;
   if(G.over){clearResume();return;}
   if(!RESUME_STABLE[G.phase])return;
@@ -1292,9 +1308,10 @@ function saveResumeNow(){
       try{localStorage.setItem(RESUME_KEY,
         payload.replace('"paifu":'+paifuStr,'"paifu":null'));}catch(e2){}
     }
-  }catch(e){}
+  }catch(e){if(window.console)console.warn("途中再開の保存に失敗",e);}
 }
 function saveResumeSoon(){
+  resumeArmIfPlaying();
   if(!RESUME_ARMED||REPLAY||!G||!G.players)return;
   if(G.over){clearResume();return;}
   if(!RESUME_STABLE[G.phase])return;
