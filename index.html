@@ -302,6 +302,9 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 .titleOpt small{display:block;font-weight:600;color:#5d6d61;font-size:12px;line-height:1.5;margin-top:3px}
 .titleOpt.modeOn{border-color:#e3b93c;background:linear-gradient(120deg,#fff6d8,#ffe9a8)}
 .titleStart{width:100%;font-size:20px;padding:16px;margin-top:8px}
+.titleResume{background:linear-gradient(160deg,#b45309,#7a4a12)}
+.titleResume:disabled{background:#c9b896}
+#titleResumeInfo{text-align:center;margin-top:6px}
 .ruleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
 .ruleItem{min-width:0}
 .ruleItem .tgLabel{font-size:13px;margin-bottom:5px}
@@ -472,7 +475,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <div class="statsHead"><b>成績・対局記録</b><span class="spacer"></span>
       <button class="mini danger" onclick="resetRecords()">記録をリセット</button></div>
     <div id="statsBody"><p class="note">読み込み中…</p></div>
-    <p class="note">対局終了時にこのブラウザ（localStorage）へ保存されます。途中でやめた対局は保存されません。推奨一致率は、推奨手オンのときに切った牌が推奨と一致した割合です。</p>
+    <p class="note">対局終了時にこのブラウザ（localStorage）へ保存されます。対局の途中状態はこのブラウザに自動保存され、リロードしてもタイトル画面の「続きから再開」で戻れます（対局終了で消えます）。推奨一致率は、推奨手オンのときに切った牌が推奨と一致した割合です。</p>
   </div>
 </div>
 </div>
@@ -530,6 +533,8 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      <button type="button" class="titleOpt" data-title-opt="rules.uma:none" onclick="titleSelect('rules.uma','none')">なし</button></div></div>
    </div>
    <div class="note">既定はMリーグ寄せ（赤各1・喰いタンあり・頭ハネ・三家和流局なし・トビなし・聴牌連荘・25000／30000・ウマ10-30）。設定はこのブラウザに保存され、次の対局開始から反映されます。</div></div>
+  <button type="button" class="act titleStart titleResume" id="btnTitleResume" onclick="resumeFromTitle()" disabled>続きから（保存された対局なし）</button>
+  <div class="note" id="titleResumeInfo"></div>
   <button type="button" class="act titleStart" id="btnTitleStart" onclick="startFromTitle()">対局開始</button>
   <div class="note" id="titleMiaiStatus" style="text-align:center;margin-top:6px">Miai読み込み中…（約51MB）</div>
   <div class="titleSub">
@@ -1207,6 +1212,7 @@ function applyTitleSelection(){
   });
   var rb=document.getElementById("btnTitleReplay");
   if(rb)rb.disabled=!loadStoredPaifu()&&!(G&&G.over&&G.paifu);
+  if(typeof updateResumeButton==="function")updateResumeButton();
 }
 function openTitle(){
   applyTitleSelection();
@@ -1222,7 +1228,17 @@ function hideTitle(){
 function resumeAfterPause(){
   if(!G||G.over||REPLAY)return;
   if(G.phase==="draw")schedule(drawPhase,300);
-  else if(G.phase==="cpuTurn")schedule(cpuDiscard,500);
+  else if(G.phase==="cpuTurn"){
+    var p=G.players[G.turn];
+    if(p&&p.drawn!==null&&canWin(G.turn,p.drawn,true,p.rinshan))
+      schedule(function(){declareTsumo(G.turn);},600);
+    else schedule(cpuDiscard,500);
+  }
+  else if(G.phase==="playerTurn"){
+    var p0=G.players[0];
+    if(p0.riichi&&p0.drawn!==null&&!canWin(0,p0.drawn,true,p0.rinshan))
+      schedule(function(){playerDiscard("drawn");},900); /* リーチ中はツモ切りを再開 */
+  }
   else if(G.phase==="busy")schedule(drawPhase,350);
 }
 function closeTitle(){
@@ -1231,8 +1247,121 @@ function closeTitle(){
 }
 function startFromTitle(){
   saveSettings();hideTitle();TITLE_PAUSED=false;window.__titleStarted=true;
+  RESUME_ARMED=true;RESUME_LAST_SAVE=0;clearResume(); /* 前の続きは新しい対局で上書き */
   newGame(SETTINGS.length);
 }
+/* ===== 途中再開（localStorage） =====
+   安定局面（自分の打牌番・鳴き判断・CPU打牌番・ツモ前・局終了）だけを保存する。
+   busy（打牌直後のロン/鳴き解決待ち等）は保留中のタイマー内容を復元できないため
+   保存せず、直前の安定局面から再開する。起動直後のタイトル表示中は仮の対局が
+   裏で動いているので、「対局開始」か「続きから」を選ぶまで保存しない
+   （保存済みの続きを仮対局で上書きしないため）。 */
+var RESUME_KEY="mahjong3dResumeV1";
+var RESUME_ARMED=false;
+var RESUME_LAST_SAVE=0,RESUME_SAVE_TIMER=null;
+var RESUME_STABLE={playerTurn:1,callDecision:1,cpuTurn:1,draw:1,roundEnd:1};
+function resumePayload(){
+  try{
+    var p=JSON.parse(localStorage.getItem(RESUME_KEY)||"null");
+    if(!p||p.v!==1||!p.state||!Array.isArray(p.state.players)||p.state.players.length!==4||
+       !Array.isArray(p.state.wall)||!Array.isArray(p.state.scores)||p.state.over||
+       !RESUME_STABLE[p.state.phase])return null;
+    return p;
+  }catch(e){return null;}
+}
+function clearResume(){try{localStorage.removeItem(RESUME_KEY);}catch(e){}}
+function saveResumeNow(){
+  if(!RESUME_ARMED||REPLAY||!G||!G.players)return;
+  if(G.over){clearResume();return;}
+  if(!RESUME_STABLE[G.phase])return;
+  RESUME_LAST_SAVE=Date.now();
+  try{
+    var pf=G.paifu;G.paifu=null;
+    var stateStr=JSON.stringify(G);G.paifu=pf;
+    var paifuStr=pf?JSON.stringify(pf):"null";
+    if(paifuStr.length>2500000)paifuStr="null"; /* 大きすぎる牌譜は落として対局だけ残す */
+    var logEl=document.getElementById("log");
+    var stEl=document.getElementById("status");
+    var payload='{"v":1,"savedAt":'+Date.now()+',"state":'+stateStr+',"paifu":'+paifuStr+
+      ',"miaiLog":'+JSON.stringify(MIAI.log)+
+      ',"logText":'+JSON.stringify(logEl?logEl.textContent:"")+
+      ',"statusText":'+JSON.stringify(stEl?stEl.textContent:"")+'}';
+    try{localStorage.setItem(RESUME_KEY,payload);}
+    catch(e){
+      /* 容量不足なら牌譜なしで再試行 */
+      try{localStorage.setItem(RESUME_KEY,
+        payload.replace('"paifu":'+paifuStr,'"paifu":null'));}catch(e2){}
+    }
+  }catch(e){}
+}
+function saveResumeSoon(){
+  if(!RESUME_ARMED||REPLAY||!G||!G.players)return;
+  if(G.over){clearResume();return;}
+  if(!RESUME_STABLE[G.phase])return;
+  var wait=700-(Date.now()-RESUME_LAST_SAVE);
+  if(wait<=0){saveResumeNow();return;}
+  if(RESUME_SAVE_TIMER)return;
+  RESUME_SAVE_TIMER=setTimeout(function(){RESUME_SAVE_TIMER=null;saveResumeNow();},wait);
+}
+window.addEventListener("beforeunload",function(){saveResumeNow();});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden")saveResumeNow();
+});
+function resumeSummary(p){
+  var s=p.state;
+  var wind=WINDS[Math.floor((s.round-1)/4)]+(((s.round-1)%4)+1)+"局";
+  var when="";
+  try{when=new Date(p.savedAt).toLocaleString("ja-JP",
+    {month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});}catch(e){}
+  return (s.mode==="hanchan"?"半荘戦":"東風戦")+" "+wind+"・"+(s.honba||0)+"本場、あなた "+
+    (s.scores[0]||0).toLocaleString()+"点"+(when?"（"+when+" 保存）":"");
+}
+function updateResumeButton(){
+  var btn=document.getElementById("btnTitleResume");
+  var info=document.getElementById("titleResumeInfo");
+  if(!btn)return;
+  var p=resumePayload();
+  btn.disabled=!p;
+  btn.textContent=p?"続きから再開":"続きから（保存された対局なし）";
+  if(info)info.textContent=p?resumeSummary(p):"";
+}
+function resumeFromTitle(){
+  var p=resumePayload();
+  if(!p){updateResumeButton();return;}
+  GAME_GEN++;UNDO_STACK=[];REPLAY=null;
+  var rb=document.getElementById("replayBar");
+  if(rb)rb.classList.remove("show");
+  G=p.state;
+  if(p.paifu&&Array.isArray(p.paifu.rounds)&&p.paifu.rounds.length)G.paifu=p.paifu;
+  else{
+    G.paifu={date:Date.now(),mode:G.mode,adviceMode:G.adviceMode,cpuLevel:G.cpuLevel,
+      rules:G.rules,startDealer:G.startDealer,rounds:[]};
+    paifuStartRound();
+  }
+  if(!G.reviewStats)G.reviewStats=emptyReviewStats();
+  if(!G.matchStats)G.matchStats={rounds:0,wins:0,dealins:0,riichiRounds:0,
+    furoRounds:0,recDecisions:0,recMatches:0};
+  /* 設定表示も再開する対局に合わせる（ルール変更は次の対局から） */
+  SETTINGS.length=G.mode;SETTINGS.adviceMode=G.adviceMode;SETTINGS.cpuLevel=G.cpuLevel;
+  SETTINGS.rules=normalizeRules(G.rules);saveSettings();
+  MIAI.log=Array.isArray(p.miaiLog)?p.miaiLog:[];
+  MIAI.gen++;miaiClearTop();MIAI.callTop=null;MIAI.callTopLogLength=-1;
+  if(MIAI.client&&window.__miaiRecreate){
+    MIAI.ready=false;
+    setMiaiStatus("Miai再同期中…（再開した局面に合わせています）");
+    window.__miaiRecreate();
+  }
+  var logEl=document.getElementById("log");
+  if(logEl){logEl.textContent=p.logText||"";logEl.scrollTop=logEl.scrollHeight;}
+  hideTitle();TITLE_PAUSED=false;window.__titleStarted=true;RESUME_ARMED=true;
+  applyTitleSelection();
+  if(G.phase==="playerTurn")updateCandidates();
+  setStatus("途中から再開しました。"+(p.statusText||""));
+  render();
+  resumeAfterPause();
+  saveResumeNow();
+}
+
 
 /* ===== 牌譜記録と振り返り・総評用の判断記録 =====
    一手ごとに局面スナップショットを残し、局ごとに一手ずつ再現できるようにする。
@@ -5905,6 +6034,7 @@ function renderPanels(){
   if(riichiBtn)riichiBtn.textContent=G.riichiArmed?"リーチ宣言中（牌を選ぶ）":"リーチ宣言して切る";
   setActionButton("btnNext",G.phase==="roundEnd"&&!G.over);
   applyHover(hoverTile);
+  saveResumeSoon(); /* 途中再開用に安定局面を保存 */
 }
 try{
   initGL();
