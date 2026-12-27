@@ -111,6 +111,10 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons .callAdvice{display:block;flex:1 1 100%;order:2;text-align:center;color:#ffe9a8;font-weight:900;font-size:16px;line-height:1.45;background:rgba(255,255,255,.12);border:1px solid rgba(255,233,168,.55);border-radius:10px;padding:6px 10px}
 #callButtons .callAdvice.riichiAdvice{color:#ffd7d7}
 #callButtons .callAdvice.riichiAdvice.dama{color:#c9e7ff}
+#callButtons #riichiAdviceWrap{display:contents}
+#callButtons .callAdvice.tenpaiWaits{background:rgba(255,243,205,.97);border-color:#e0a800;color:#4a3500}
+#callButtons .callAdvice.tenpaiWaits .waitTile{display:inline-block;vertical-align:-9px;margin:0 2px}
+#callButtons .callAdvice.tenpaiWaits .tile{width:30px;height:42px}
 #tenpaiInfo .riichiAdviceText,#tenpaiOverlay .riichiAdviceText{color:#8a1c1c}
 #tenpaiInfo .riichiAdviceText.dama,#tenpaiOverlay .riichiAdviceText.dama{color:#145c8a}
 /* 鳴き推奨カーソル: 推奨ボタンに金枠＋▼（静止表示、推奨オフ時は付けない）。
@@ -266,6 +270,16 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   #mobileHand .dangerMark.lv1{background:rgba(46,125,107,.95)}
   #mobileHand .dangerMark.lv2{background:rgba(232,161,0,.96);color:#3a2a00}
   #mobileHand .dangerMark.lv3{background:rgba(198,40,40,.96)}
+  /* テンパイ待ち: 切るとテンパイになる牌の真上に待ち牌を小さく出す。
+     近い牌同士で重なるときは alt で一段上へずらす */
+  #mobileHand .waitBubble{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);z-index:6;
+    display:flex;align-items:center;gap:2px;padding:3px 5px;border-radius:9px;pointer-events:none;white-space:nowrap;
+    background:rgba(255,243,205,.98);border:2px solid #e0a800;color:#5c4300;box-shadow:0 3px 9px rgba(0,0,0,.5)}
+  #mobileHand .waitBubble.alt{bottom:calc(100% + 56px)}
+  #mobileHand .waitBubble.edgeL{transform:translateX(-20%)}
+  #mobileHand .waitBubble.edgeR{transform:translateX(-80%)}
+  #mobileHand .waitBubble .waitLabel{font-size:10px;font-weight:900;line-height:1}
+  #mobileHand .waitBubble svg{width:19px;height:27px;display:block}
   /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
   #mobileHand:has(.recProb) .recMark{display:none!important}
   #mobileHand:has(.recProb) button.rec{outline:none!important;transform:none!important;
@@ -281,6 +295,9 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
      ツモ／鳴きオーバーレイが手牌バーのタップを塞がないようにする */
   #callButtons.overlay{left:8px;right:8px;width:auto;bottom:calc(10vw + 50px + env(safe-area-inset-bottom));max-height:calc(100dvh - 10vw - 70px);transform:none;flex-wrap:wrap;padding:10px}
   #callButtons .callPrompt{flex:1 1 100%;text-align:center;white-space:normal;font-size:16px}
+  /* テンパイパネルは手牌の上の待ち吹き出しを隠さない高さに置く */
+  #callButtons.overlay.tenpaiPanel{bottom:calc(10vw + 98px + env(safe-area-inset-bottom))}
+  #callButtons.overlay.tenpaiPanelAlt{bottom:calc(10vw + 140px + env(safe-area-inset-bottom))}
   #callButtons.overlay button.act{flex:1 1 30%;font-size:17px;padding:14px 8px}
   #log{height:84px;font-size:12px}
   #recommend{min-height:0}
@@ -2084,7 +2101,7 @@ function miaiClearTop(){
 }
 function miaiRecNote(all){
   var armed=(typeof G!=="undefined"&&G&&G.riichiArmed&&G.phase==="playerTurn"&&!REPLAY)
-    ?"リーチ宣言中のため聴牌を保つ打牌だけを表示しています（%はMiai全体での確率）。":"";
+    ?"リーチ宣言中は、テンパイになる牌だけに推奨を絞っています（%はMiai全体での確率）。":"";
   if(miaiTopFresh())return armed+"Miaiの候補確率順です。向聴・受け入れは参考値。";
   if(MIAI.client&&!MIAI.failed)
     return armed+"Miai推論中です。向聴・受け入れ計算による推奨を表示中。"+specialDiscountNote(all);
@@ -2343,15 +2360,13 @@ function waitsForCounts(c,meldCount){
    その牌を切った場合のあがり牌と、あがり牌ごとの残り枚数・合計枚数に
    絞って出す（テンパイを崩す牌ならその旨も出す）。
    副露聴牌でも表示する（リーチ可否は別判定） */
-function tenpaiInfoHtml(selectedTile){
-  /* あがり牌表示は自分の打牌番で、テンパイになる打牌がある間出す。
-     副露（鳴き）テンパイでも出す。ホバー／フォーカス中の牌が
-     テンパイ打牌ならそれを、そうでなければ推奨牌（なければ待ちが
-     最も多い打牌）を既定で出す。スマホはタップ＝打牌でホバーできないため。
-     打牌後（自分の番でない間）は出さない */
-  if(!G||!G.players||G.over||G.phase!=="playerTurn")return "";
+function tenpaiDiscardOptions(){
+  /* 切るとテンパイになる打牌と、その待ち牌の一覧。
+     自分の打牌番だけ。ツモ和了できる局面では待ち表示よりツモを優先して出さない */
+  if(!G||!G.players||G.over||G.phase!=="playerTurn")return [];
   var p=G.players[0];
-  if(p.drawn===null||p.riichi)return "";
+  if(p.drawn===null||p.riichi)return [];
+  if(canWin(0,p.drawn,true,p.rinshan))return [];
   var tiles=p.hand.concat([p.drawn]);
   var vis0=visibleCounts();
   var options=[],seen={};
@@ -2364,7 +2379,15 @@ function tenpaiInfoHtml(selectedTile){
     options.push({tile:t,rest:r,waits:w,
       total:w.reduce(function(a,x){return a+Math.max(0,4-vis0[x]);},0)});
   });
+  return options;
+}
+function tenpaiInfoHtml(selectedTile,withTitle){
+  /* 待ちの説明文。ホバー／フォーカス中の牌がテンパイ打牌ならそれを、
+     そうでなければ推奨牌（なければ待ちが最も多い打牌）を出す。
+     リーチ／ダマ推奨はここには重ねず、リーチパネル側に1回だけ出す */
+  var options=tenpaiDiscardOptions();
   if(!options.length)return "";
+  var p=G.players[0];
   var chosen=null;
   if(typeof selectedTile==="number")
     chosen=options.filter(function(o){return o.tile===selectedTile;})[0]||null;
@@ -2376,8 +2399,7 @@ function tenpaiInfoHtml(selectedTile){
   if(!chosen)chosen=options.slice().sort(function(a,b){
     return b.total-a.total||b.waits.length-a.waits.length;})[0];
   selectedTile=chosen.tile;
-  var rest=chosen.rest;
-  var vis=vis0;
+  var vis=visibleCounts();
   var remainOf=function(t){return Math.max(0,4-vis[t]);};
   var tileG=function(t){
     return '<span class="waitTile">'+tileHtml(t,true,true)+"</span>";
@@ -2386,14 +2408,10 @@ function tenpaiInfoHtml(selectedTile){
   var total=waits.reduce(function(a,t){return a+remainOf(t);},0);
   var furiten=waits.some(function(t){
     return t===baseTile(selectedTile)||(p.discardHistory||p.discards||[]).some(function(x){return baseTile(x)===t;});
-  })?" ※フリテン（待ちが自分の河にある）":"";
-  var advice=null;try{advice=riichiAdvice(selectedTile);}catch(e){advice=null;}
-  if(!advice&&canRiichiNow()&&recVisible())advice={choice:"riichi",text:"聴牌を取るならリーチ推奨：待ち"+total+"枚でテンパイ"};
-  return "テンパイ！ "+tileG(selectedTile)+"を切って待ち "+
-    waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join(" ")+
-    "（合計"+total+"枚）"+furiten+
-    (advice?' <span class="riichiAdviceText'+(advice.choice!=="riichi"?" dama":"")+'">'+
-      esc(advice.text)+"</span>":"");
+  })?" ※フリテン（待ち牌が自分の河にあるためロン不可）":"";
+  return (withTitle?"テンパイ！ ":"")+tileG(selectedTile)+"を切ると待ち "+
+    waits.map(function(t){return tileG(t)+"（残り"+remainOf(t)+"枚）";}).join("・")+
+    (waits.length>1?"（合計"+total+"枚）":"")+furiten;
 }
 function isFuriten(i){
   var p=G.players[i];
@@ -2502,8 +2520,8 @@ function riichiAdvice(selectedTile){
     /* 宣言中は推奨手・%・候補カードが聴牌打牌だけに絞られている。
        ここでダマ／崩し推奨を重ねると表示が矛盾するので宣言中の旨だけ出す */
     return {choice:"riichi",label:"リーチ宣言中",
-      reason:"聴牌を保つ打牌だけを推奨に表示",
-      text:"リーチ宣言中：聴牌を保つ打牌だけを推奨に表示",
+      reason:"テンパイになる牌を選んで切ってください",
+      text:"テンパイになる牌を選んで切ってください",
       tile:opt.tile,waitTotal:opt.waitTotal,damaHan:opt.damaHan,score:0,
       miaiReach:miai?miai.reach:null,miaiDama:miai?miai.dama:null};
   }
@@ -2579,9 +2597,9 @@ function riichiAdvice(selectedTile){
      breakBest.prob>miaiSum){
     /* Miai本命は聴牌崩し。無条件のリーチ／ダマ推奨とは出さず、
        聴牌を取る場合の寄りだけを添える */
-    var breakLabel="聴牌崩し推奨";
+    var breakLabel="テンパイ崩し推奨";
     var breakText=breakLabel+"：Miaiは打"+tileName(breakBest.tile)+" "+
-      pct(breakBest.prob)+"（聴牌を取るなら"+
+      pct(breakBest.prob)+"（テンパイを取るなら"+
       (choice==="riichi"?"リーチ":"ダマ")+"寄り）";
     return {choice:"break",conditionalChoice:choice,label:breakLabel,
       reason:reasons.join("・"),text:breakText,tile:opt.tile,
@@ -2591,7 +2609,7 @@ function riichiAdvice(selectedTile){
   }
   /* 本命が崩し打牌でも聴牌打牌の合計が上回る場合は、条件付きで示す */
   var conditional=!!(breakBest&&breakBest.prob>tenpaiBestProb);
-  var label=(conditional?"聴牌を取るなら":"")+
+  var label=(conditional?"テンパイを取るなら":"")+
     (choice==="riichi"?"リーチ推奨":"ダマ推奨")+
     (!decisive&&Math.abs(score)<=1?"（僅差）":"");
   var text=label+"："+reasons.join("・")+miaiPctText;
@@ -2605,7 +2623,7 @@ function riichiAdviceHtml(selectedTile){
   try{a=riichiAdvice(selectedTile);}catch(e){a=null;}
   /* リーチ可能な局面では、判定が空／例外でも推奨を必ず出す（表示なし＝ダマ、にしない） */
   if(!a&&canRiichiNow()&&recVisible())
-    a={choice:"riichi",text:"聴牌を取るならリーチ推奨：テンパイでリーチできます"};
+    a={choice:"riichi",text:"テンパイを取るならリーチ推奨：テンパイでリーチできます"};
   if(!a)return "";
   return '<span class="callAdvice riichiAdvice'+(a.choice!=="riichi"?" dama":"")+'">'+
     esc(a.text)+"</span>";
@@ -3556,7 +3574,7 @@ function playerDiscard(sel){
     var cutTile=(sel==="drawn")?p.drawn:p.hand[sel];
     var rest=tiles.slice();rest.splice(rest.indexOf(cutTile),1);
     if(shanten(countsOf(rest),p.melds.length)!==0){
-      setStatus("その打牌では聴牌にならないのでリーチできません。聴牌を保つ牌を選んでください。");
+      setStatus("その牌を切るとテンパイにならないのでリーチできません。テンパイになる牌を選んでください。");
       return;
     }
     if(G.scores[0]<1000){setStatus("点数が足りずリーチできません。");return;}
@@ -3635,10 +3653,10 @@ function toggleRiichi(){
   if(!isMenzen(G.players[0])){setStatus("副露しているのでリーチできません。");return;}
   if(G.scores[0]<1000){setStatus("点数が足りずリーチできません。");return;}
   if(!G.riichiArmed&&!canRiichiNow()){
-    setStatus("聴牌を保てる打牌がないのでリーチできません。");return;
+    setStatus("テンパイになる打牌がないのでリーチできません。");return;
   }
   G.riichiArmed=!G.riichiArmed;
-  setStatus(G.riichiArmed?"リーチ宣言モード：聴牌を保つ牌を切ってください。":"リーチ宣言をやめました。");
+  setStatus(G.riichiArmed?"リーチ宣言中：テンパイになる牌を選んで切ってください。":"リーチ宣言をやめました。");
   render();
 }
 function roundResultBase(kind){
@@ -4353,7 +4371,7 @@ function buildSituationJson(){
   var recommendation=null;
   if(poolCands.length&&miaiTopFresh()&&withProb.length)
     recommendation={discard:withProb[0].discard,
-      source:"Miai候補確率"+(G.riichiArmed?"（リーチ宣言中のため聴牌を保つ打牌のみ）":""),
+      source:"Miai候補確率"+(G.riichiArmed?"（リーチ宣言中はテンパイになる牌のみ）":""),
       miaiProbPercent:withProb[0].miaiProbPercent,
       shanten:withProb[0].shanten,ukeire:withProb[0].ukeire,
       effective:withProb[0].effective,
@@ -4699,7 +4717,6 @@ function render(){
     G.pendingCall.options.some(function(o){return o.kind==="ron";}));
   setActionButton("btnPass",G.phase==="callDecision"&&!!G.pendingCall);
   var riichiBtn=setActionButton("btnRiichi",canRiichiNow());
-  if(riichiBtn)riichiBtn.textContent=G.riichiArmed?"リーチ宣言中（牌を選ぶ）":"リーチ宣言して切る";
   setActionButton("btnNext",G.phase==="roundEnd"&&!G.over);
 }
 if(typeof document!=="undefined"&&document.getElementById("seat0")){
@@ -4824,6 +4841,9 @@ function syncTenpaiOverlay(th){
   if(ov.innerHTML!==th)ov.innerHTML=th;
   ov.style.display=th?"block":"none";ov.style.visibility=th?"visible":"hidden";ov.style.opacity=th?"1":"0";
 }
+function riichiInstructionHtml(){
+  return '<span class="callAdvice riichiAdvice">テンパイになる牌を選んで切ってください</span>';
+}
 function applyHover(t){
   hoverTargets.forEach(o=>{if(o.hl)o.hl.visible=(t!==null&&baseTile(o.tile)===baseTile(t));});
   document.querySelectorAll("#doraWall [data-tile]").forEach(el=>{
@@ -4839,10 +4859,16 @@ function applyHover(t){
      タッチの click（打牌）は消えない */
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl&&typeof tenpaiInfoHtml==="function"){
-    const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(hoverOwnHand?t:null):"";
-    if(tenpaiEl.innerHTML!==th)tenpaiEl.innerHTML=th;
-    tenpaiEl.style.display=th?"block":"none";
-    syncTenpaiOverlay(th);
+    /* 待ち表示は1か所だけ：リーチできる局面はリーチパネル内、
+       それ以外（鳴きテンパイ等）は手牌下の帯。カード内の複製は出さない */
+    const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(hoverOwnHand?t:null,true):"";
+    tenpaiEl.innerHTML="";tenpaiEl.style.display="none";
+    syncTenpaiOverlay((typeof canRiichiNow==="function"&&canRiichiNow())?"":th);
+    const rw=document.getElementById("riichiWaits");
+    if(rw)rw.innerHTML=tenpaiInfoHtml(hoverOwnHand?t:null,false);
+    const aw=document.getElementById("riichiAdviceWrap");
+    if(aw)aw.innerHTML=(typeof G!=="undefined"&&G&&G.riichiArmed)
+      ?riichiInstructionHtml():riichiAdviceHtml(hoverOwnHand?t:null);
   }
   requestRender();
 }
@@ -5145,6 +5171,21 @@ function makeDangerSprite(text,level){
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
   sp.scale.set(0.62,0.23,1);sp.renderOrder=12;
+  return sp;
+}
+/* テンパイ待ちラベル: 切るとテンパイになる牌の上に出す（待ち牌名） */
+function makeWaitSprite(waits){
+  const text="待ち "+waits.map(function(t){return tileName(t);}).join("・");
+  const cv=document.createElement("canvas");cv.width=640;cv.height=128;
+  const cx=cv.getContext("2d");
+  cx.fillStyle="rgba(255,243,205,0.98)";cx.strokeStyle="#e0a800";cx.lineWidth=7;
+  cx.beginPath();cx.roundRect(14,18,612,92,46);cx.fill();cx.stroke();
+  cx.fillStyle="#5c4300";cx.textAlign="center";cx.textBaseline="middle";
+  cx.font="900 "+(text.length>12?44:text.length>8?54:64)+"px sans-serif";
+  cx.fillText(text,320,66);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+  sp.scale.set(Math.min(3.4,1.5+text.length*0.24),0.68,1);sp.renderOrder=13;
   return sp;
 }
 function drawCenter(){
@@ -5624,6 +5665,10 @@ function render3D(){
       const recProbList=recTop3Probs();
       recProbList.forEach(r=>{recProbs[r.tile]=r;});
       const danger=pushFoldDanger(); /* 相手リーチ時の押し引きラベル */
+      const waitByTile={};
+      if(typeof tenpaiDiscardOptions==="function")
+        tenpaiDiscardOptions().forEach(o=>{waitByTile[o.tile]=o;});
+      const waitShown=new Set();let lastWaitK=-10,lastWaitAlt=false;
       tiles.forEach((o,k)=>{
         const m=ownTile(o.t);
         const gapOffset=(o.sel==="drawn")?OWN_DRAW_GAP/2:-OWN_DRAW_GAP/2;
@@ -5655,6 +5700,18 @@ function render3D(){
             .addScaledVector(upDir,OWN_H/2+(cursorHere?0.88:0.20))
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(dsp);
+        }
+        /* テンパイ待ちを切る牌の上に。同種牌は1枚だけ、近い牌同士は一段ずらす */
+        const wo=(waitByTile[o.t]&&!waitShown.has(o.t))?waitByTile[o.t]:null;
+        if(wo){
+          waitShown.add(o.t);
+          const alt=(k-lastWaitK<=2)?!lastWaitAlt:false;
+          lastWaitK=k;lastWaitAlt=alt;
+          const wsp=makeWaitSprite(wo.waits);
+          wsp.position.copy(m.position)
+            .addScaledVector(upDir,OWN_H/2+(alt?1.72:1.02))
+            .addScaledVector(faceNormal,OWN_D/2+0.06);
+          g.add(wsp);
         }
         if(o.t===recTile&&!recProbList.length&&(G.phase==="playerTurn"||REPLAY)){ /* %が出たら金枠＋▼カーソルは出さない */
           const gold=ownFrame(0xffb300,0.06,0.095,0.024);
@@ -5713,7 +5770,11 @@ function renderMobileHand(){
   const recProbList=recTop3Probs();
   recProbList.forEach(r=>{recProbs[r.tile]=r;});
   const danger=pushFoldDanger(); /* 相手リーチ時の押し引きラベル */
-  const btn=(t,sel,drawn)=>{
+  const waitByTile={};
+  if(typeof tenpaiDiscardOptions==="function")
+    tenpaiDiscardOptions().forEach(o=>{waitByTile[o.tile]=o;});
+  const waitShown=new Set();let lastWaitPos=-10,lastWaitAlt=false,anyWaitAlt=false;
+  const btn=(t,sel,drawn,pos)=>{
     const name=tileName(t);
     const isRec=t===recTile&&!recProbList.length&&!recMarked; /* %が出たら金枠＋▼カーソルは出さない */
     if(isRec)recMarked=true;
@@ -5721,19 +5782,32 @@ function renderMobileHand(){
     if(rp)recProbMarked.add(t);
     const dg=danger?danger.byTile[baseTile(t)]:null;
     const isDora=isDoraTile(t);
+    /* テンパイ待ち吹き出し: 同種牌は1枚だけ、近い牌同士は一段ずらす */
+    const wo=(waitByTile[t]&&!waitShown.has(t))?waitByTile[t]:null;
+    let waitHtml="",waitAria="";
+    if(wo){
+      waitShown.add(t);
+      const alt=(pos-lastWaitPos<=2)?!lastWaitAlt:false;
+      lastWaitPos=pos;lastWaitAlt=alt;if(alt)anyWaitAlt=true;
+      waitHtml='<span class="waitBubble'+(alt?" alt":"")+(pos<=1?" edgeL":pos>=12?" edgeR":"")+
+        '" aria-hidden="true"><span class="waitLabel">待ち</span>'+
+        wo.waits.map(w=>tileSVG(w)).join("")+"</span>";
+      waitAria="（切るとテンパイ、待ち"+wo.waits.map(w=>tileName(w)).join("・")+"）";
+    }
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
       (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
-      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+(isDora?"（ドラ）":"")+'" title="'+name+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+'" '+
+      (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+waitAria+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+(isDora?"（ドラ）":"")+'" title="'+name+waitAria+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+'" '+
       'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
       (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
       (rp?'<span class="recProb rank'+rp.rank+'" aria-hidden="true">'+recProbText(rp.prob)+"</span>":"")+
       (dg?'<span class="dangerMark lv'+dg.level+'" aria-hidden="true">'+dg.short+"</span>":"")+
-      tileSVG(t)+"</button>";
+      waitHtml+tileSVG(t)+"</button>";
   };
-  let html=p.hand.map((t,idx)=>btn(t,idx,false)).join("");
-  html+=p.drawn!==null?btn(p.drawn,"drawn",true):'<span class="ghost" aria-hidden="true"></span>';
+  let html=p.hand.map((t,idx)=>btn(t,idx,false,idx)).join("");
+  html+=p.drawn!==null?btn(p.drawn,"drawn",true,p.hand.length):'<span class="ghost" aria-hidden="true"></span>';
+  el.dataset.waitAlt=anyWaitAlt?"1":"";
   /* 14枠固定で牌の大きさが手番ごとに変わらないようにする */
   for(let k=p.hand.length+1;k<14;k++)html+='<span class="ghost" aria-hidden="true"></span>';
   /* タップ中（pointerdown〜click）に非同期描画でボタンを差し替えると
@@ -5925,10 +5999,10 @@ function renderPanels(){
   if(practiceNote)practiceNote.style.display=practice?"":"none";
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl){
-    const th=(G&&G.players)?tenpaiInfoHtml(hoverOwnHand?hoverTile:null):"";
-    tenpaiEl.innerHTML=th;
-    tenpaiEl.style.display=th?"block":"none";
-    syncTenpaiOverlay(th);
+    /* 待ち表示は1か所だけ（リーチ時はリーチパネル内、それ以外は手牌下の帯） */
+    const th=(G&&G.players)?tenpaiInfoHtml(hoverOwnHand?hoverTile:null,true):"";
+    tenpaiEl.innerHTML="";tenpaiEl.style.display="none";
+    syncTenpaiOverlay(canRiichiNow()?"":th);
   }
   const statusChat=document.getElementById("statusChat");
   if(statusChat&&practice)statusChat.style.display="none";
@@ -6017,18 +6091,21 @@ function renderPanels(){
   if(!G||!G.players)return;
   const p0=G.players[0];
   const canTsumo=G.phase==="playerTurn"&&p0.drawn!==null&&canWin(0,p0.drawn,true,p0.rinshan);
-  setActionButton("btnTsumo",canTsumo);
-  const hasRon=G.phase==="callDecision"&&!!G.pendingCall&&
-    G.pendingCall.options.some(o=>o.kind==="ron");
-  setActionButton("btnRon",hasRon);
-  setActionButton("btnPass",G.phase==="callDecision"&&!!G.pendingCall);
-  const riichiBtn=setActionButton("btnRiichi",canRiichiNow());
+  /* ツモ／ロン／見送る／リーチは画面下の固定パネルに1つだけ出す。
+     カード内の同名ボタンは重複になるので出さない */
+  setActionButton("btnTsumo",false);
+  setActionButton("btnRon",false);
+  setActionButton("btnPass",false);
+  const riichiBtn=setActionButton("btnRiichi",false);
   /* 鳴き選択ボタン */
   const cb=document.getElementById("callButtons");
   if(cb){
     let html="";
     const canRiichi=canRiichiNow();
     cb.classList.toggle("overlay",(G.phase==="callDecision"&&!!G.pendingCall)||canTsumo||canRiichi);
+    const mh=document.getElementById("mobileHand");
+    cb.classList.toggle("tenpaiPanel",canRiichi&&!canTsumo&&G.phase==="playerTurn");
+    cb.classList.toggle("tenpaiPanelAlt",canRiichi&&!canTsumo&&G.phase==="playerTurn"&&!!(mh&&mh.dataset.waitAlt));
     cb.classList.remove("hasRec");
     if(canTsumo){
       /* ツモボタンは卓の下のカード内だと画面外になりやすいので、鳴き選択と同じく画面下に固定表示 */
@@ -6088,16 +6165,17 @@ function renderPanels(){
         (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>";
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
       html=(canRiichi
-        ?'<span class="callPrompt">テンパイ！リーチできます</span>'+riichiAdviceHtml(hoverOwnHand?hoverTile:null)+
+        ?'<span class="callPrompt">'+(G.riichiArmed?"リーチ宣言中":"テンパイ！リーチできます")+'</span>'+
+          '<span class="callAdvice tenpaiWaits" id="riichiWaits">'+tenpaiInfoHtml(hoverOwnHand?hoverTile:null,false)+'</span>'+
+          '<span id="riichiAdviceWrap">'+(G.riichiArmed?riichiInstructionHtml():riichiAdviceHtml(hoverOwnHand?hoverTile:null))+'</span>'+
           '<button class="act warn" onclick="toggleRiichi()">'+
-          (G.riichiArmed?"リーチ宣言中（聴牌を保つ牌を切る）":"リーチ宣言して切る")+"</button>"
+          (G.riichiArmed?"リーチ宣言をやめる":"リーチ宣言して切る")+"</button>"
         :"")+ownKanOptions(0).map(o=>
         '<button class="act call" onclick="playerKan(\''+o.kind+"',"+o.tile+')">'+
         (o.kind==="ankan"?"暗カン":"加カン")+tileHtml(o.tile,true,true)+"</button>").join("");
     }
     if(cb.innerHTML!==html)cb.innerHTML=html;
   }
-  if(riichiBtn)riichiBtn.textContent=G.riichiArmed?"リーチ宣言中（牌を選ぶ）":"リーチ宣言して切る";
   setActionButton("btnNext",G.phase==="roundEnd"&&!G.over);
   applyHover(hoverTile);
   saveResumeSoon(); /* 途中再開用に安定局面を保存 */
