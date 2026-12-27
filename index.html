@@ -165,8 +165,6 @@ button.act.sub{background:linear-gradient(160deg,#f2f7f2,#dbe8dc);color:#145c3a}
 #pushFoldBar{display:none;background:#fdf3e3;border:2px solid #e0a800;border-radius:12px;padding:8px 11px;margin:8px auto 0;max-width:min(100%,98vw);font-size:13px;line-height:1.6;color:#4a3500;overflow-wrap:anywhere}
 #pushFoldBar.show{display:block}
 #pushFoldBar b{color:#8a1c1c}
-#pushFoldBar .pfChips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-#pushFoldBar .pfChip{display:inline-flex;align-items:center;gap:3px;background:#fffdf4;border:1px solid #d8c88f;border-radius:8px;padding:1px 5px;font-weight:800}
 @media(max-width:640px){#pushFoldBar{margin:6px 8px 0;font-size:12px}}
 #recommend{min-height:430px}
 #chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
@@ -264,13 +262,15 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
     font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
-  /* 押し引きの色点: 牌面を隠さないよう、牌の上に小さな色バーだけ出す（詳細は下の押し引きバー） */
-  #mobileHand .dangerMark{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:5;
-    width:20px;height:6px;padding:0;border-radius:999px;font-size:0;line-height:0;color:transparent;
-    white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.65)}
+  /* 押し引き表示: 牌面を隠さないよう、牌のすぐ上に危険度の文字ラベルを出す
+     （安全／寄り＝安全寄り／注意／危険。2文字で牌幅に収める） */
+  #mobileHand .dangerMark{position:absolute;left:50%;top:-19px;transform:translateX(-50%);z-index:5;
+    padding:1px 2px;border:1px solid rgba(255,255,255,.85);border-radius:6px;
+    font-size:11px;font-weight:900;line-height:1.25;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);
+    white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.55)}
   #mobileHand .dangerMark.lv0{background:rgba(27,122,67,.95)}
   #mobileHand .dangerMark.lv1{background:rgba(46,125,107,.95)}
-  #mobileHand .dangerMark.lv2{background:rgba(232,161,0,.96);color:#3a2a00}
+  #mobileHand .dangerMark.lv2{background:rgba(232,161,0,.96);color:#3a2a00;text-shadow:none}
   #mobileHand .dangerMark.lv3{background:rgba(198,40,40,.96)}
   /* テンパイ待ち: 切るとテンパイになる牌の真上に待ち牌を小さく出す。
      近い牌同士で重なるときは alt で一段上へずらす */
@@ -282,6 +282,11 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   #mobileHand .waitBubble.edgeR{transform:translateX(-80%)}
   #mobileHand .waitBubble .waitLabel{font-size:10px;font-weight:900;line-height:1}
   #mobileHand .waitBubble svg{width:19px;height:27px;display:block}
+  /* 危険度ラベルが出ている牌では、待ち吹き出し・推奨▼をラベルの上へ逃がす */
+  #mobileHand button:has(.dangerMark) .waitBubble{bottom:calc(100% + 36px)}
+  #mobileHand button:has(.dangerMark) .waitBubble.alt{bottom:calc(100% + 78px)}
+  #mobileHand button:has(.dangerMark) .recMark{top:-40px}
+  #mobileHand button:has(.dangerMark):has(.waitBubble) .recMark{top:-76px}
   /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
   #mobileHand:has(.recProb) .recMark{display:none!important}
   #mobileHand:has(.recProb) button.rec{outline:none!important;transform:none!important;
@@ -401,7 +406,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。相手がリーチしている自分の打牌番では、押し引き表示として手牌の各牌の上に危険度の色点（緑＝安全／黄＝注意／赤＝危険）が出て、推奨候補カードに現物・筋・壁・字牌の見え枚数などの根拠が付きます。危険度は目安で、推奨%（Miaiの総合判断）と合わせて見てください。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。相手がリーチしている自分の打牌番では、押し引き表示として手牌の各牌の上に危険度（安全／寄り＝安全寄り／注意／危険）が出て、推奨候補カードに現物・筋・壁・字牌の見え枚数などの根拠が付きます。危険度は目安で、推奨%（Miaiの総合判断）と合わせて見てください。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -5158,19 +5163,23 @@ function makeRecProbSprite(text,rank){
   sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
   return sp;
 }
-/* 押し引きの色点: 牌面を隠さないよう文字は出さず、牌の上に小さな色バーだけ出す
-   （緑=安全／青緑=安全寄り／黄=注意／赤=危険。詳細は下の押し引きバーと候補カード） */
+/* 押し引き表示: 牌面を隠さないよう、牌のすぐ上に危険度の文字ラベルを出す
+   （安全／安全寄り／注意／危険。根拠は候補カードのバッジで見る） */
 function makeDangerSprite(text,level){
   const cv=document.createElement("canvas");cv.width=256;cv.height=96;
   const cx=cv.getContext("2d");
   const bg=["rgba(27,122,67,0.97)","rgba(46,125,107,0.97)",
     "rgba(232,161,0,0.98)","rgba(198,40,40,0.97)"][level];
   cx.fillStyle=bg;
-  cx.strokeStyle="rgba(255,255,255,0.75)";cx.lineWidth=6;
-  cx.beginPath();cx.roundRect(48,28,160,40,20);cx.fill();cx.stroke();
+  cx.strokeStyle="rgba(255,255,255,0.85)";cx.lineWidth=6;
+  cx.beginPath();cx.roundRect(28,16,200,64,32);cx.fill();cx.stroke();
+  cx.fillStyle=level===2?"#3a2a00":"#fff";
+  cx.font="900 "+(text.length>2?42:52)+"px sans-serif";
+  cx.textAlign="center";cx.textBaseline="middle";
+  cx.fillText(text,128,50);
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-  sp.scale.set(0.62,0.23,1);sp.renderOrder=12;
+  sp.scale.set(1.08,0.405,1);sp.renderOrder=12;
   return sp;
 }
 /* テンパイ待ちラベル: 切るとテンパイになる牌の上に出す（待ち牌名） */
@@ -5690,7 +5699,7 @@ function render3D(){
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(sp);
         }
-        /* 押し引きの色点を牌の上に小さく。カーソル（▼）が出る牌だけ一段上へずらして重ねない */
+        /* 押し引きの文字ラベルを牌の上に。カーソル（▼）が出る牌だけ一段上へずらして重ねない */
         const dg=danger?danger.byTile[baseTile(o.t)]:null;
         if(dg){
           const cursorHere=o.t===recTile&&!recProbList.length&&
@@ -5967,16 +5976,10 @@ function renderPushFoldBar(){
   if(G.players[0].drawn!==null)tiles.push({t:G.players[0].drawn,drawn:true});
   const counts=[0,0,0,0];
   tiles.forEach(o=>{const dg=danger.byTile[baseTile(o.t)];if(dg)counts[dg.level]++;});
-  const chips=tiles.map(o=>{
-    const dg=danger.byTile[baseTile(o.t)];
-    if(!dg)return "";
-    return '<span class="pfChip">'+esc(tileName(o.t))+(o.drawn?"（ツモ）":"")+
-      ' <span class="dangerBadge lv'+dg.level+'">'+dg.label+"</span></span>";
-  }).join("");
   el.innerHTML="<b>押し引き</b> "+
     danger.opps.map(i=>esc(G.players[i].name)).join("・")+"リーチ中。手牌は安全"+
     counts[0]+"枚・安全寄り"+counts[1]+"枚・注意"+counts[2]+"枚・危険"+counts[3]+"枚。"+
-    '<div class="pfChips">'+chips+"</div>";
+    "各牌の危険度は牌の上の表示（寄り＝安全寄り）で見てください。";
   el.className="show";
 }
 function renderPanels(){
