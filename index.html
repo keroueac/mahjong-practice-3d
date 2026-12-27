@@ -112,9 +112,11 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 #callButtons .callAdvice.riichiAdvice{color:#ffd7d7}
 #callButtons .callAdvice.riichiAdvice.dama{color:#c9e7ff}
 #callButtons #riichiAdviceWrap{display:contents}
-#callButtons .callAdvice.tenpaiWaits{background:rgba(255,243,205,.97);border-color:#e0a800;color:#4a3500}
-#callButtons .callAdvice.tenpaiWaits .waitTile{display:inline-block;vertical-align:-9px;margin:0 2px}
-#callButtons .callAdvice.tenpaiWaits .tile{width:30px;height:42px}
+/* テンパイ（リーチ）パネルは、切る牌の上の待ち吹き出しと重複する待ち詳細を出さず、
+   推奨の短い文＋ボタンだけのコンパクトな高さにして手牌を隠さない */
+#callButtons.overlay.tenpaiPanel{padding:8px 12px;gap:6px}
+#callButtons.tenpaiPanel .callAdvice{font-size:14px;line-height:1.35;padding:5px 8px}
+#callButtons.overlay.tenpaiPanel button.act{padding:10px 18px}
 #tenpaiInfo .riichiAdviceText,#tenpaiOverlay .riichiAdviceText{color:#8a1c1c}
 #tenpaiInfo .riichiAdviceText.dama,#tenpaiOverlay .riichiAdviceText.dama{color:#145c8a}
 /* 鳴き推奨カーソル: 推奨ボタンに金枠＋▼（静止表示、推奨オフ時は付けない）。
@@ -4859,13 +4861,11 @@ function applyHover(t){
      タッチの click（打牌）は消えない */
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl&&typeof tenpaiInfoHtml==="function"){
-    /* 待ち表示は1か所だけ：リーチできる局面はリーチパネル内、
-       それ以外（鳴きテンパイ等）は手牌下の帯。カード内の複製は出さない */
+    /* 待ちは切る牌の上の吹き出しで出す。リーチできる局面は下パネルに
+       待ち詳細を重複させず、鳴きテンパイ等リーチできない局面だけ手牌下の帯に出す */
     const th=(typeof G!=="undefined"&&G&&G.players)?tenpaiInfoHtml(hoverOwnHand?t:null,true):"";
     tenpaiEl.innerHTML="";tenpaiEl.style.display="none";
     syncTenpaiOverlay((typeof canRiichiNow==="function"&&canRiichiNow())?"":th);
-    const rw=document.getElementById("riichiWaits");
-    if(rw)rw.innerHTML=tenpaiInfoHtml(hoverOwnHand?t:null,false);
     const aw=document.getElementById("riichiAdviceWrap");
     if(aw)aw.innerHTML=(typeof G!=="undefined"&&G&&G.riichiArmed)
       ?riichiInstructionHtml():riichiAdviceHtml(hoverOwnHand?t:null);
@@ -5999,7 +5999,7 @@ function renderPanels(){
   if(practiceNote)practiceNote.style.display=practice?"":"none";
   const tenpaiEl=document.getElementById("tenpaiInfo");
   if(tenpaiEl){
-    /* 待ち表示は1か所だけ（リーチ時はリーチパネル内、それ以外は手牌下の帯） */
+    /* 待ちは切る牌の上の吹き出し。手牌下の帯はリーチできないテンパイだけ */
     const th=(G&&G.players)?tenpaiInfoHtml(hoverOwnHand?hoverTile:null,true):"";
     tenpaiEl.innerHTML="";tenpaiEl.style.display="none";
     syncTenpaiOverlay(canRiichiNow()?"":th);
@@ -6164,10 +6164,10 @@ function renderPanels(){
           recPass?' aria-label="見送る（推奨）"':"")+">"+
         (recPass?recMark:"")+"見送る"+callProbHtml(passProb)+"</button>";
     }else if(G.phase==="playerTurn"&&p0.drawn!==null){
+      /* 待ちは切る牌の上の吹き出しに出ているので、下パネルは
+         推奨の短い文＋ボタンだけにして手牌を隠さない */
       html=(canRiichi
-        ?'<span class="callPrompt">'+(G.riichiArmed?"リーチ宣言中":"テンパイ！リーチできます")+'</span>'+
-          '<span class="callAdvice tenpaiWaits" id="riichiWaits">'+tenpaiInfoHtml(hoverOwnHand?hoverTile:null,false)+'</span>'+
-          '<span id="riichiAdviceWrap">'+(G.riichiArmed?riichiInstructionHtml():riichiAdviceHtml(hoverOwnHand?hoverTile:null))+'</span>'+
+        ?'<span id="riichiAdviceWrap">'+(G.riichiArmed?riichiInstructionHtml():riichiAdviceHtml(hoverOwnHand?hoverTile:null))+'</span>'+
           '<button class="act warn" onclick="toggleRiichi()">'+
           (G.riichiArmed?"リーチ宣言をやめる":"リーチ宣言して切る")+"</button>"
         :"")+ownKanOptions(0).map(o=>
