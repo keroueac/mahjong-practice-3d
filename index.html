@@ -520,6 +520,12 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     <button type="button" class="titleOpt" data-title-opt="cpuLevel:normal" onclick="titleSelect('cpuLevel','normal')">普通<small>向聴・受け入れ＋現物防御</small></button>
     <button type="button" class="titleOpt" data-title-opt="cpuLevel:strong" onclick="titleSelect('cpuLevel','strong')">強<small>最適打牌＋筋・壁の防御＋鳴き積極</small></button>
    </div></div>
+  <div class="titleGroup"><div class="tgLabel">CPUの速さ</div>
+   <div class="titleOpts three">
+    <button type="button" class="titleOpt" data-title-opt="cpuSpeed:slow" onclick="titleSelect('cpuSpeed','slow')">ゆっくり<small>打牌間隔 約1.4秒</small></button>
+    <button type="button" class="titleOpt" data-title-opt="cpuSpeed:normal" onclick="titleSelect('cpuSpeed','normal')">普通<small>打牌間隔 約1.0秒</small></button>
+    <button type="button" class="titleOpt" data-title-opt="cpuSpeed:fast" onclick="titleSelect('cpuSpeed','fast')">速い<small>打牌間隔 約0.6秒（既定）</small></button>
+   </div><div class="note">鳴き・リーチのアクション表示が見える時間は、速さによらず確保します。対局中にタイトルで変えると次のCPU手番から反映されます。</div></div>
   <div class="titleGroup"><div class="tgLabel">対局の長さ</div>
    <div class="titleOpts">
     <button type="button" class="titleOpt" data-title-opt="length:tonpuu" onclick="titleSelect('length','tonpuu')">東風戦</button>
@@ -1191,12 +1197,13 @@ function normalizeRules(r){
   });
   return out;
 }
-var SETTINGS={adviceMode:"advice",cpuLevel:"normal",length:"tonpuu",rulesVersion:2,rules:normalizeRules(null)};
+var SETTINGS={adviceMode:"advice",cpuLevel:"normal",cpuSpeed:"fast",length:"tonpuu",rulesVersion:2,rules:normalizeRules(null)};
 try{
   var _savedSettings=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"null");
   if(_savedSettings){
     if(_savedSettings.adviceMode==="practice"||_savedSettings.adviceMode==="advice")SETTINGS.adviceMode=_savedSettings.adviceMode;
     if(["weak","normal","strong"].indexOf(_savedSettings.cpuLevel)>=0)SETTINGS.cpuLevel=_savedSettings.cpuLevel;
+    if(["slow","normal","fast"].indexOf(_savedSettings.cpuSpeed)>=0)SETTINGS.cpuSpeed=_savedSettings.cpuSpeed;
     if(_savedSettings.length==="hanchan"||_savedSettings.length==="tonpuu")SETTINGS.length=_savedSettings.length;
     /* rulesVersion<2 の保存設定は旧既定のため、Mリーグ寄せ既定へ一度だけリセット */
     SETTINGS.rules=_savedSettings.rulesVersion===2?normalizeRules(_savedSettings.rules):normalizeRules(null);
@@ -1220,6 +1227,27 @@ var REPLAY=null; /* 牌譜振り返り中は {paifu,round,index,savedG,savedPaif
 function adviceVisible(){return !G||G.adviceMode!=="practice"||!!G.over||!!REPLAY;}
 function recVisible(){return SHOW_RECOMMEND&&adviceVisible();}
 function cpuLevelName(l){return l==="weak"?"弱":l==="strong"?"強":"普通";}
+function cpuSpeedName(s){return s==="slow"?"ゆっくり":s==="normal"?"普通":"速い";}
+/* CPUのテンポ（ms）。draw=打牌→次のツモ、discard=ツモ→打牌、
+   call=打牌→CPUの鳴き実行、afterCall=鳴き/カン→打牌、win=ロン/ツモ宣言まで、
+   riichi=リーチ宣言牌→次のツモ。通常周期（draw+discard）は速い約0.6秒／
+   普通約1.0秒／ゆっくり約1.4秒。鳴き・リーチのアクション表示（1.8〜2.2秒）が
+   見えるよう、afterCallとriichiの間は速い設定でも長めに残す */
+var CPU_DELAYS={
+  slow:{draw:500,discard:900,call:800,afterCall:900,win:900,riichi:1100},
+  normal:{draw:350,discard:650,call:600,afterCall:650,win:700,riichi:800},
+  fast:{draw:220,discard:380,call:380,afterCall:650,win:600,riichi:850}
+};
+function cpuDelay(kind){
+  var t=CPU_DELAYS[SETTINGS.cpuSpeed]||CPU_DELAYS.fast;
+  return t[kind]!=null?t[kind]:t.discard;
+}
+/* 直前の打牌がリーチ宣言牌か（宣言表示を見せるため次のツモを少し遅らせる） */
+function isRiichiDeclarationDiscard(discarder){
+  var p=(typeof G!=="undefined"&&G&&G.players)?G.players[discarder]:null;
+  var m=p&&p.discardMeta&&p.discardMeta[p.discardMeta.length-1];
+  return !!(m&&m.riichi);
+}
 var TITLE_PAUSED=false;
 function titleSelect(kind,value){
   if(kind.indexOf("rules.")===0)SETTINGS.rules[kind.slice(6)]=value;
@@ -1253,19 +1281,19 @@ function hideTitle(){
 }
 function resumeAfterPause(){
   if(!G||G.over||REPLAY)return;
-  if(G.phase==="draw")schedule(drawPhase,300);
+  if(G.phase==="draw")schedule(drawPhase,cpuDelay("draw"));
   else if(G.phase==="cpuTurn"){
     var p=G.players[G.turn];
     if(p&&p.drawn!==null&&canWin(G.turn,p.drawn,true,p.rinshan))
-      schedule(function(){declareTsumo(G.turn);},600);
-    else schedule(cpuDiscard,500);
+      schedule(function(){declareTsumo(G.turn);},cpuDelay("win"));
+    else schedule(cpuDiscard,cpuDelay("discard"));
   }
   else if(G.phase==="playerTurn"){
     var p0=G.players[0];
     if(p0.riichi&&p0.drawn!==null&&!canWin(0,p0.drawn,true,p0.rinshan))
       schedule(function(){playerDiscard("drawn");},900); /* リーチ中はツモ切りを再開 */
   }
-  else if(G.phase==="busy")schedule(drawPhase,350);
+  else if(G.phase==="busy")schedule(drawPhase,cpuDelay("draw"));
 }
 function closeTitle(){
   hideTitle();
@@ -2006,7 +2034,7 @@ function schedule(fn,ms){
   setTimeout(function(){if(gen===GAME_GEN)fn();},ms);
 }
 /* 鳴き・リーチのアクション表示: 各席のそばに一定時間だけ大きく出す。
-   CPUの鳴きは打牌まで約650msしかなく従来表示では見落としやすいため、
+   CPUの鳴きから打牌まではafterCallの間（速い設定でも650ms）を残すが、
    lastCall（打牌で消える）とは別に保持し、期限が来たら描き直して消す */
 var ACTION_FX_SEQ=0;
 function showActionFx(i,text,kind,ms){
@@ -2674,7 +2702,7 @@ function drawPhase(){
       render();
       return;
     }
-    schedule(function(){declareTsumo(G.turn);},700);
+    schedule(function(){declareTsumo(G.turn);},cpuDelay("win"));
     return;
   }
   if(G.turn===0){
@@ -2692,7 +2720,7 @@ function drawPhase(){
     G.phase="cpuTurn";
     setStatus(G.players[G.turn].name+" の番…");
     render();
-    schedule(cpuDiscard,650);
+    schedule(cpuDiscard,cpuDelay("discard"));
   }
 }
 function updateCandidates(){
@@ -3347,7 +3375,7 @@ function discardPhase(i){
     G.phase="cpuTurn";
     setStatus(callInfo+p.name+" の番…");
     render();
-    schedule(cpuDiscard,650);
+    schedule(cpuDiscard,cpuDelay("afterCall"));
   }
 }
 function rinshanDraw(i){
@@ -3373,7 +3401,7 @@ function rinshanDraw(i){
       setStatus("嶺上開花！「ツモ」ボタン、または打牌して続行もできます。");
       render();return;
     }
-    schedule(function(){declareTsumo(i);},700);return;
+    schedule(function(){declareTsumo(i);},cpuDelay("win"));return;
   }
   discardPhase(i);
 }
@@ -3385,7 +3413,7 @@ function executeOwnKan(i,opt){
     var ronners=order.filter(function(j){return canWin(j,tile,false,false,{chankan:true});});
     if(ronners.length){
       if(ronners.length>=3&&currentRules().tripleRonDraw==="on"){
-        schedule(function(){declareTripleRonDraw(i,tile);},700);return;
+        schedule(function(){declareTripleRonDraw(i,tile);},cpuDelay("win"));return;
       }
       if(ronners.indexOf(0)>=0){
         G.phase="callDecision";
@@ -3399,7 +3427,7 @@ function executeOwnKan(i,opt){
       schedule(function(){
         if(chankanWinners.length>1)declareMultipleRon(chankanWinners,i,tile,{chankan:true});
         else declareRon(chankanWinners[0],i,tile,{chankan:true});
-      },700);return;
+      },cpuDelay("win"));return;
     }
   }
   doOwnKan(i,opt);
@@ -3482,7 +3510,7 @@ function playerCall(idx){
         pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
       else declareRon(callWinners[0],pc.discarder,pc.tile,
         pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
-    },600);
+    },cpuDelay("win"));
     return;
   }
   executeCall(0,pc.discarder,pc.tile,opt);
@@ -3519,7 +3547,7 @@ function afterDiscard(discarder,tile){
     var rules=currentRules();
     if(ronners.length>=3&&rules.tripleRonDraw==="on"){
       G.phase="busy";render();
-      schedule(function(){declareTripleRonDraw(discarder,tile);},700);
+      schedule(function(){declareTripleRonDraw(discarder,tile);},cpuDelay("win"));
       return;
     }
     if(ronners.indexOf(0)>=0){
@@ -3536,7 +3564,7 @@ function afterDiscard(discarder,tile){
     schedule(function(){
       if(winners.length>1)declareMultipleRon(winners,discarder,tile,{houtei:G.wall.length===0});
       else declareRon(winners[0],discarder,tile,{houtei:G.wall.length===0});
-    },700);
+    },cpuDelay("win"));
     return;
   }
   if(playerOpts.length){
@@ -3544,7 +3572,7 @@ function afterDiscard(discarder,tile){
     if(cpuPonKan&&!playerPonKan){
       /* ポン・カンはチーより優先 */
       G.phase="busy";render();
-      schedule(function(){executeCall(cpuPonKan.i,discarder,tile,cpuPonKan.opt);},600);
+      schedule(function(){executeCall(cpuPonKan.i,discarder,tile,cpuPonKan.opt);},cpuDelay("call"));
       return;
     }
     G.phase="callDecision";
@@ -3555,17 +3583,18 @@ function afterDiscard(discarder,tile){
   }
   if(cpuPonKan){
     G.phase="busy";render();
-    schedule(function(){executeCall(cpuPonKan.i,discarder,tile,cpuPonKan.opt);},600);
+    schedule(function(){executeCall(cpuPonKan.i,discarder,tile,cpuPonKan.opt);},cpuDelay("call"));
     return;
   }
   if(cpuChi){
     G.phase="busy";render();
-    schedule(function(){executeCall(cpuChi.i,discarder,tile,cpuChi.opt);},600);
+    schedule(function(){executeCall(cpuChi.i,discarder,tile,cpuChi.opt);},cpuDelay("call"));
     return;
   }
   G.turn=(discarder+1)%4;
   G.phase="busy";
-  schedule(drawPhase,350);
+  /* リーチ宣言直後は表示が見えるよう次のツモまで間を取る */
+  schedule(drawPhase,isRiichiDeclarationDiscard(discarder)?cpuDelay("riichi"):cpuDelay("draw"));
 }
 function playerDiscard(sel){
   if(REPLAY||G.phase!=="playerTurn")return;
@@ -3639,20 +3668,20 @@ function playerPass(){
         pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
       else declareRon(passWinners[0],pc.discarder,pc.tile,
         pc.chankan?{chankan:true}:{houtei:G.wall.length===0});
-    },600);
+    },cpuDelay("win"));
   }else if(pc.chankan){
     doOwnKan(pc.discarder,pc.chankan);
   }else if(pc.cpuPonKan){
     G.phase="busy";render();
-    schedule(function(){executeCall(pc.cpuPonKan.i,pc.discarder,pc.tile,pc.cpuPonKan.opt);},600);
+    schedule(function(){executeCall(pc.cpuPonKan.i,pc.discarder,pc.tile,pc.cpuPonKan.opt);},cpuDelay("call"));
   }else if(pc.cpuChi){
     G.phase="busy";render();
-    schedule(function(){executeCall(pc.cpuChi.i,pc.discarder,pc.tile,pc.cpuChi.opt);},600);
+    schedule(function(){executeCall(pc.cpuChi.i,pc.discarder,pc.tile,pc.cpuChi.opt);},cpuDelay("call"));
   }else{
     G.turn=(pc.discarder+1)%4;
     G.phase="busy";
     render();
-    schedule(drawPhase,350);
+    schedule(drawPhase,isRiichiDeclarationDiscard(pc.discarder)?cpuDelay("riichi"):cpuDelay("draw"));
   }
 }
 function toggleRiichi(){
@@ -6014,7 +6043,7 @@ function renderPanels(){
   const modeInfo=document.getElementById("modeInfo");
   if(modeInfo&&G)modeInfo.textContent=
     (G.adviceMode==="practice"?"実践モード":"AIアドバイスモード")+
-    "・CPU "+cpuLevelName(G.cpuLevel)+"・"+(G.mode==="hanchan"?"半荘戦":"東風戦");
+    "・CPU "+cpuLevelName(G.cpuLevel)+"・速さ"+cpuSpeedName(SETTINGS.cpuSpeed)+"・"+(G.mode==="hanchan"?"半荘戦":"東風戦");
   const ld=document.getElementById("lastDiscardInfo");
   if(ld){
     ld.textContent=(G&&G.lastDiscard)
