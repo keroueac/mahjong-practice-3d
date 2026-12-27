@@ -127,7 +127,7 @@ button.act.call{background:linear-gradient(160deg,#f59e0b,#b45309)}
 /* %が出ている画面では、古い描画が残ってもカーソル（金枠＋▼）を絶対に出さない */
 #callButtons:has(.callProb) .recMark{display:none!important}
 #callButtons:has(.callProb) button.act.rec{outline:none!important;box-shadow:none!important}
-/* 鳴き判断の理由: 各選択肢の根拠をボタンの上に一覧表示（ボタン下だと画面下で切れるため上に出す。内部スクロールで隠さない） */
+/* 鳴き判断の理由: おすすめの選択肢だけを短くボタンの上に出す（ボタン下だと画面下で切れるため上に出す） */
 #callButtons .callReasons{order:3;flex:1 1 100%;text-align:left;color:#eaf5ee;font-size:13px;line-height:1.55;background:rgba(255,255,255,.08);border:1px solid rgba(255,233,168,.4);border-radius:10px;padding:7px 10px}
 #callButtons .callReasons .crRow{padding:2px 0}
 #callButtons .callReasons .crRow+.crRow{border-top:1px solid rgba(255,255,255,.14)}
@@ -258,10 +258,10 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
     padding:1px 5px;border-radius:999px;background:rgba(8,32,22,.88);color:#fff;
     font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.5)}
   #mobileHand .recProb.rank1{background:#ffb300;color:#241a00}
-  /* 押し引きラベル: 牌面の上部に小さな色ピル（%は牌の下、▼は牌の上なので重ならない） */
-  #mobileHand .dangerMark{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;
-    padding:0 3px;border-radius:999px;font-size:9px;font-weight:900;line-height:1.5;color:#fff;
-    white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+  /* 押し引きの色点: 牌面を隠さないよう、牌の上に小さな色バーだけ出す（詳細は下の押し引きバー） */
+  #mobileHand .dangerMark{position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:5;
+    width:20px;height:6px;padding:0;border-radius:999px;font-size:0;line-height:0;color:transparent;
+    white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.65)}
   #mobileHand .dangerMark.lv0{background:rgba(27,122,67,.95)}
   #mobileHand .dangerMark.lv1{background:rgba(46,125,107,.95)}
   #mobileHand .dangerMark.lv2{background:rgba(232,161,0,.96);color:#3a2a00}
@@ -382,7 +382,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <main>
 <h1>麻雀練習卓 3D版</h1>
 <details class="noteDetails"><summary>説明・ルール</summary><p class="note">四人麻雀。東風戦／半荘戦を選択できます（オーラス・西入／南入、トビ終了、ウマ5-10・オカあり）。ポン・チー・カン（暗カン・加カン・大明カン）、フリテン・裏ドラ・一発あり。リーチは門前のみ、点数は符計算つきの本格計算です。卓と牌は three.js の本物の3D描画で、自分の手牌はクリックで打牌できます。
-<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。相手がリーチしている自分の打牌番では、押し引き表示として手牌の各牌に危険度ラベル（安全＝現物／安全寄り／注意／危険）が出て、推奨候補カードに現物・筋・壁・字牌の見え枚数などの根拠が付きます。危険度は目安で、推奨%（Miaiの総合判断）と合わせて見てください。</p></details>
+<b>推奨手はMiai（ブラウザ内推論）</b>です。単体ファイル表示では隣のmiaiフォルダ（約51MB）を読めないため、向聴数・受け入れ枚数の計算による推奨に自動で切り替わります（推奨手自体は表示されます）。miaiフォルダごとhttpで開くとMiai推奨になります。解説の理由は数字からの推測説明です。フリーチャットは「LLM接続設定」で自分のAPIキーを入れるとLLM回答になり、未入力ならルールベース回答です。対局終了時に成績がこのブラウザに保存され、「↩ 1手戻す」で直前の自分の手の前まで何度でも戻れます。ドラ牌はピカピカ光り、ツモ切りの捨て牌は暗く表示されます。ルールはタイトル画面で変更できます（赤ドラ・喰いタン・ダブロン・三家和・トビ・聴牌連荘・持ち点・ウマ）。牌にカーソルを合わせると、河・副露・ドラ表示牌の同種牌が水色で光ります。リーチ時は中央パネルのリーチ者の辺にリーチ棒が置かれ、リーチ宣言牌は河で横向きに置かれます（宣言牌が鳴かれた場合は次の捨て牌が横向きになります）。和了時の結果画面には役ごとの翻数・符・支払いの明細が出ます。牌譜振り返りでは推奨との差が大きい手をハイライトし、あなたの打牌と推奨打牌の比較（Miai確率・向聴・受け入れ・有効牌）と理由の推測説明、注目手へのジャンプができます。相手がリーチしている自分の打牌番では、押し引き表示として手牌の各牌の上に危険度の色点（緑＝安全／黄＝注意／赤＝危険）が出て、推奨候補カードに現物・筋・壁・字牌の見え枚数などの根拠が付きます。危険度は目安で、推奨%（Miaiの総合判断）と合わせて見てください。</p></details>
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
@@ -1349,6 +1349,7 @@ function resumeFromTitle(){
   var rb=document.getElementById("replayBar");
   if(rb)rb.classList.remove("show");
   G=p.state;
+  G.actionFx=null; /* 鳴き・リーチ表示は再開時に持ち越さない */
   if(p.paifu&&Array.isArray(p.paifu.rounds)&&p.paifu.rounds.length)G.paifu=p.paifu;
   else{
     G.paifu={date:Date.now(),mode:G.mode,adviceMode:G.adviceMode,cpuLevel:G.cpuLevel,
@@ -1980,6 +1981,22 @@ function schedule(fn,ms){
   var gen=GAME_GEN;
   setTimeout(function(){if(gen===GAME_GEN)fn();},ms);
 }
+/* 鳴き・リーチのアクション表示: 各席のそばに一定時間だけ大きく出す。
+   CPUの鳴きは打牌まで約650msしかなく従来表示では見落としやすいため、
+   lastCall（打牌で消える）とは別に保持し、期限が来たら描き直して消す */
+var ACTION_FX_SEQ=0;
+function showActionFx(i,text,kind,ms){
+  if(!G)return;
+  var seq=++ACTION_FX_SEQ;
+  G.actionFx={player:i,text:text,kind:kind,seq:seq,until:Date.now()+(ms||1800)};
+  /* 1手戻し（GAME_GEN更新）でも期限で消えるよう、scheduleではなく素のタイマーにする */
+  setTimeout(function(){
+    if(G&&G.actionFx&&G.actionFx.seq===seq){
+      G.actionFx=null;
+      if(!TITLE_PAUSED)render();
+    }
+  },ms||1800);
+}
 function pushUndo(label){
   if(!G||!G.players||REPLAY)return;
   var logEl=document.getElementById("log");
@@ -2258,6 +2275,7 @@ function startRound(){
   G.lastCall=null;
   G.lastDiscard=null;
   G.winFx=null; /* ロン/ツモ表示: {player,kind,discarder} 各席バッジ上に出す */
+  G.actionFx=null; /* 鳴き・リーチの一定時間表示: {player,text,kind,until} */
   G.roundResult=null; /* 局結果の中央表示（和了・流局） */
   G.kanCount=0;
   G.anyCall=false;
@@ -2850,7 +2868,7 @@ function maybeCpuRiichi(i,sel){
     p.doubleRiichi=(p.discardHistory.length===0&&!G.anyCall);
     G.scores[i]-=1000;G.sticks++;
     mjaiPush({type:"reach",actor:i});
-    log(p.name+" リーチ！");playRiichiSound(); /* 表示は席バッジ上のピル（p.riichiで常時） */
+    log(p.name+" リーチ！");playRiichiSound();showActionFx(i,"リーチ！","riichiAction",2200); /* 席そばに一定時間大きく表示（期限後は常時の小さいリーチ表示に戻る） */
   }
 }
 /* sel: "drawn" または hand のindex。切った牌を返す */
@@ -3205,20 +3223,48 @@ function callPassReason(pc){
   else parts.push("鳴いても向聴は進まない");
   return parts.join("・");
 }
+/* 鳴き理由はおすすめの選択肢だけを端的に出す（両方並べた長い説明はしない）。
+   既存の詳細理由から要点（向聴の進み・役・ドラ／門前維持・現在地）だけを拾う */
+function shortCallReason(reason,isPass){
+  var parts=String(reason||"").split("・").map(function(s){return s.trim();}).filter(Boolean);
+  if(!parts.length)return "";
+  var pick=[];
+  var add=function(s){if(s&&pick.indexOf(s)<0)pick.push(s);};
+  var find=function(re){for(var k=0;k<parts.length;k++)if(re.test(parts[k]))return parts[k];return "";};
+  if(isPass){
+    add(find(/門前維持|副露済み|フリテン/));
+    add(find(/現在\d+向聴/));
+    if(pick.length<3)add(find(/遅くなる|進まない|降りる余地/));
+  }else{
+    add(parts[0]); /* 向聴の進み／聴牌 */
+    add(find(/役/));
+    add(find(/ドラ/));
+    if(pick.length<3)add(find(/門前を崩し|リーチ者|待ち|嶺上/));
+  }
+  return pick.slice(0,3).join("・");
+}
 function callReasonsHtml(pc,advice,shownOptProbs,passProb){
   if(!pc||!advice)return "";
-  var rows=pc.options.map(function(o,k){
-    var label=o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー";
-    var prob=shownOptProbs?shownOptProbs[k]:null;
-    var isRec=!!(advice.call&&advice.optionIndex===k);
-    var reason="";try{reason=callOptionReason(pc,o);}catch(e){console.error(e);reason="（理由を計算できませんでした）";}
-    return '<div class="crRow'+(isRec?" rec":"")+'"><span class="crHead">'+label+
-      (prob!=null?" "+recProbText(prob):"")+'</span> '+esc(reason)+"</div>";
-  });
-  var passReason="";try{passReason=callPassReason(pc);}catch(e){console.error(e);passReason="（理由を計算できませんでした）";}
-  rows.push('<div class="crRow'+(!advice.call?" rec":"")+'"><span class="crHead">見送る'+
-    (passProb!=null?" "+recProbText(passProb):"")+'</span> '+esc(passReason)+"</div>");
-  return '<div class="callReasons" aria-label="鳴き判断の理由">'+rows.join("")+"</div>";
+  var label,prob,reason,isPass=false;
+  if(advice.call){
+    var idx=(typeof advice.optionIndex==="number")?advice.optionIndex:-1;
+    if(idx<0||idx>=pc.options.length)
+      pc.options.forEach(function(o,k){if(idx<0&&o.kind===advice.kind)idx=k;});
+    if(idx<0||idx>=pc.options.length)return "";
+    var o=pc.options[idx];
+    label=o.kind==="ron"?"ロン":o.kind==="pon"?"ポン":o.kind==="kan"?"カン":"チー";
+    prob=shownOptProbs?shownOptProbs[idx]:null;
+    try{reason=shortCallReason(callOptionReason(pc,o),false);}
+    catch(e){console.error(e);reason="";}
+  }else{
+    isPass=true;label="見送る";prob=passProb;
+    try{reason=shortCallReason(callPassReason(pc),true);}
+    catch(e){console.error(e);reason="";}
+  }
+  return '<div class="callReasons" aria-label="鳴き判断の理由">'+
+    '<div class="crRow rec"><span class="crHead">おすすめ '+label+
+    (prob!=null?" "+recProbText(prob):"")+'</span>'+
+    (reason?" "+esc(reason):"")+"</div></div>";
 }
 function playCallSound(){noiseClack(1800,0.15,0.07,0);tone(660,0.05,0.12,0.02,"triangle");}
 function executeCall(i,discarder,tile,opt){
@@ -3239,6 +3285,7 @@ function executeCall(i,discarder,tile,opt){
   p.hand.sort(tileSort);
   var label=opt.kind==="kan"?"カン":opt.kind==="pon"?"ポン":"チー";
   G.lastCall={player:i,discarder:discarder,tile:tile,kind:opt.kind,label:label,meldIndex:meldIndex};
+  showActionFx(i,label+"！","callAction",1800);
   log(p.name+" "+label+"！（"+dp.name+"の"+tileName(tile)+"）");
   playCallSound();
   var callDec=(i===0)?G._pendingCallDecision:null;G._pendingCallDecision=null;
@@ -3356,6 +3403,7 @@ function doOwnKan(i,opt){
   G.kanCount++;
   var kanLabel=opt.kind==="ankan"?"暗カン":"加カン";
   G.lastCall={player:i,discarder:null,tile:tile,kind:opt.kind,label:kanLabel,meldIndex:meldIndex};
+  showActionFx(i,kanLabel+"！","callAction",1800);
   log(p.name+" "+kanLabel+"！（"+tileName(tile)+"）");
   playCallSound();
   paifuEvent("kan",p.name+" "+kanLabel+"（"+tileName(tile)+"）");
@@ -3528,7 +3576,7 @@ function playerDiscard(sel){
     p.doubleRiichi=(p.discardHistory.length===0&&!G.anyCall);
     G.scores[0]-=1000;G.sticks++;G.riichiArmed=false;
     mjaiPush({type:"reach",actor:0});
-    log("あなた リーチ！");playRiichiSound(); /* 表示は席バッジ上のピル（p.riichiで常時） */
+    log("あなた リーチ！");playRiichiSound();showActionFx(0,"リーチ！","riichiAction",2200);
   }
   G.phase="busy";
   if(typeof window!=="undefined"&&window.hoverSameTile)window.hoverSameTile(null); /* 打牌後はあがり牌表示を消す */
@@ -5058,13 +5106,15 @@ function drawCall(sp,text,kind){
   sp.userData.key=key;
   const cv=sp.userData.cv,cx=cv.getContext("2d");
   cx.clearRect(0,0,384,128);
-  /* kind: call/riichi=赤、win=金で少し大きく、discarder=灰（放銃） */
-  cx.fillStyle=kind==="win"?"rgba(184,134,11,0.97)":kind==="discarder"?"rgba(55,65,81,0.94)":"rgba(183,28,28,0.94)";
-  cx.strokeStyle=kind==="discarder"?"#d1d5db":"#ffd54d";cx.lineWidth=6;
-  cx.beginPath();cx.roundRect(42,20,300,88,44);cx.fill();cx.stroke();
-  cx.fillStyle="#fff";cx.font="bold "+(text.length>4?44:54)+"px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
+  /* kind: call/riichi=赤、win=金、discarder=灰（放銃）。
+     callAction/riichiAction は鳴いた／リーチした瞬間の一定時間表示で、席そばで少し大きく出す */
+  const action=(kind==="callAction"||kind==="riichiAction");
+  cx.fillStyle=kind==="win"?"rgba(184,134,11,0.97)":kind==="discarder"?"rgba(55,65,81,0.94)":"rgba(183,28,28,0.97)";
+  cx.strokeStyle=kind==="discarder"?"#d1d5db":"#ffd54d";cx.lineWidth=action?9:6;
+  cx.beginPath();cx.roundRect(action?22:42,action?12:20,action?340:300,action?104:88,52);cx.fill();cx.stroke();
+  cx.fillStyle="#fff";cx.font="bold "+(text.length>4?(action?54:44):(action?64:54))+"px sans-serif";cx.textAlign="center";cx.textBaseline="middle";
   cx.fillText(text,192,66);
-  sp.scale.set(kind==="win"?1.95:1.55,kind==="win"?0.65:0.52,1);
+  sp.scale.set(kind==="win"||action?2.05:1.55,kind==="win"||action?0.68:0.52,1);
   sp.userData.tex.needsUpdate=true;sp.visible=true;
 }
 /* 推奨%ラベル（上位3位）: 自家手牌の牌の下に出す小さなピル。1位だけ金地 */
@@ -5082,22 +5132,19 @@ function makeRecProbSprite(text,rank){
   sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
   return sp;
 }
-/* 押し引きラベル（安全/安全寄り/注意/危険）: 自家手牌の牌の上に出す小さなピル */
+/* 押し引きの色点: 牌面を隠さないよう文字は出さず、牌の上に小さな色バーだけ出す
+   （緑=安全／青緑=安全寄り／黄=注意／赤=危険。詳細は下の押し引きバーと候補カード） */
 function makeDangerSprite(text,level){
   const cv=document.createElement("canvas");cv.width=256;cv.height=96;
   const cx=cv.getContext("2d");
-  const bg=["rgba(27,122,67,0.96)","rgba(46,125,107,0.96)",
-    "rgba(232,161,0,0.97)","rgba(198,40,40,0.96)"][level];
+  const bg=["rgba(27,122,67,0.97)","rgba(46,125,107,0.97)",
+    "rgba(232,161,0,0.98)","rgba(198,40,40,0.97)"][level];
   cx.fillStyle=bg;
-  cx.strokeStyle="rgba(255,255,255,0.65)";cx.lineWidth=5;
-  cx.beginPath();cx.roundRect(28,14,200,68,34);cx.fill();cx.stroke();
-  cx.fillStyle=level===2?"#3a2a00":"#fff";
-  cx.font="800 "+(text.length>=4?44:54)+"px sans-serif";
-  cx.textAlign="center";cx.textBaseline="middle";
-  cx.fillText(text,128,50);
+  cx.strokeStyle="rgba(255,255,255,0.75)";cx.lineWidth=6;
+  cx.beginPath();cx.roundRect(48,28,160,40,20);cx.fill();cx.stroke();
   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
-  sp.scale.set(1.05,0.39,1);sp.renderOrder=12;
+  sp.scale.set(0.62,0.23,1);sp.renderOrder=12;
   return sp;
 }
 function drawCenter(){
@@ -5414,6 +5461,8 @@ function render3D(){
       G.turn===i&&G.phase!=="roundEnd");
     if(G.winFx&&G.winFx.player===i)drawCall(callSprites[i],G.winFx.kind,"win");
     else if(G.winFx&&G.winFx.discarder===i)drawCall(callSprites[i],"放銃","discarder");
+    else if(G.actionFx&&G.actionFx.player===i&&G.actionFx.until>Date.now())
+      drawCall(callSprites[i],G.actionFx.text,G.actionFx.kind);
     else if(p.riichi)drawCall(callSprites[i],"リーチ！","riichi");
     else drawCall(callSprites[i],(G.lastCall&&G.lastCall.player===i)?G.lastCall.label+"！":null,"call");
     /* 河: 6枚×3段、寝かせて表向き。中央プレート（半幅2.35）の各辺に
@@ -5596,14 +5645,14 @@ function render3D(){
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(sp);
         }
-        /* 押し引きラベルを牌の上に。カーソル（▼）が出る牌だけ一段上へずらして重ねない */
+        /* 押し引きの色点を牌の上に小さく。カーソル（▼）が出る牌だけ一段上へずらして重ねない */
         const dg=danger?danger.byTile[baseTile(o.t)]:null;
         if(dg){
           const cursorHere=o.t===recTile&&!recProbList.length&&
             (G.phase==="playerTurn"||REPLAY);
           const dsp=makeDangerSprite(dg.label,dg.level);
           dsp.position.copy(m.position)
-            .addScaledVector(upDir,OWN_H/2+(cursorHere?0.95:0.26))
+            .addScaledVector(upDir,OWN_H/2+(cursorHere?0.88:0.20))
             .addScaledVector(faceNormal,OWN_D/2+0.06);
           g.add(dsp);
         }
