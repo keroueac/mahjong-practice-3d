@@ -5499,7 +5499,7 @@ function initGL(){
   });
   renderer.domElement.addEventListener("pointerdown",e=>{
     const m=pick(e);
-    if(m&&m.userData.sel!==undefined&&G&&G.phase==="playerTurn")playerDiscard(m.userData.sel);
+    if(m&&m.userData.sel!==undefined&&G&&G.phase==="playerTurn")tapTile(m.userData.sel);
   });
   glOK=true;
   requestRender(); /* 初期フレーム。以後は状態変化のときだけ描く */
