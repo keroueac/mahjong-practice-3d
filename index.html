@@ -387,6 +387,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   .tile.dora::before,#mobileHand button.dora::before{animation:none;background-position:50% 0}
 }
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
+#mobileHand button.picked{transform:translateY(-14px);outline:3px solid #ff5722;outline-offset:-1px;box-shadow:0 8px 16px rgba(0,0,0,.55),0 0 14px #ff5722aa;z-index:3}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
 /* あがり牌表示は卓の上には重ねず、卓（手牌）の下の帯に出す。
@@ -410,7 +411,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
 <div class="layout">
 <div>
   <div id="stage"><div id="doraWall" aria-label="ドラ表示牌"></div><div id="replayBar" aria-label="牌譜振り返り"></div><div id="roundResult" aria-label="局の結果" aria-live="polite"></div><div id="glFallback">3D表示を読み込めませんでした。<br>ネットワーク接続を確認して再読み込みしてください。<br>（2D版 game.html はそのまま使えます）</div></div>
-  <div id="mobileHand" aria-label="自分の手牌（タップで打牌）"></div>
+  <div id="mobileHand" aria-label="自分の手牌（二回タップで打牌）"></div>
   <div id="pushFoldBar" aria-live="polite"></div>
   <div id="tenpaiOverlay" aria-live="polite"></div>
   <div class="card statusCard">
@@ -3596,7 +3597,17 @@ function afterDiscard(discarder,tile){
   /* リーチ宣言直後は表示が見えるよう次のツモまで間を取る */
   schedule(drawPhase,isRiichiDeclarationDiscard(discarder)?cpuDelay("riichi"):cpuDelay("draw"));
 }
+function tapTile(sel){
+  if(REPLAY||G.phase!=="playerTurn")return;
+  if(pickedSel===sel){pickedSel=null;playerDiscard(sel);return;}
+  pickedSel=sel;
+  var p=G.players[0];
+  var t=(sel==="drawn")?p.drawn:p.hand[sel];
+  setStatus(tileName(t)+" を選択中。もう一度タップで切ります。");
+  renderMobileHand();
+}
 function playerDiscard(sel){
+  pickedSel=null;
   if(REPLAY||G.phase!=="playerTurn")return;
   var p=G.players[0];
   var cutCheck=(sel==="drawn")?p.drawn:p.hand[sel];
@@ -4851,6 +4862,7 @@ function faceTile(t,dim){
 /* 同種牌ハイライト: 河・副露・自家手牌の牌を登録し、ホバーした牌と
    同種のものに水色の枠を出す。ドラ表示牌（DOM）も連動する */
 let hoverTargets=[],hoverTile=null,hoverOwnHand=false; /* あがり牌表示は自家手牌ホバー時だけ */
+let pickedSel=null; /* 二回タップ打牌: 一回目で選んだ牌（手牌index または "drawn"） */
 const hoverPlateMat=new THREE.MeshBasicMaterial({color:0x00e5ff,toneMapped:false});
 /* 枠プレート／推奨▼／リーチ棒は毎回作らず共有する（ジオメトリ生成と
    破棄の繰り返しによるGPUメモリの断片化を避ける） */
@@ -5833,11 +5845,11 @@ function renderMobileHand(){
       waitAria="（切るとテンパイ、待ち"+wo.waits.map(w=>tileName(w)).join("・")+"）";
     }
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
-      (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+
+      (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+(pickedSel===sel?"picked ":"")+
       (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+waitAria+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+(isDora?"（ドラ）":"")+'" title="'+name+waitAria+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+'" '+
       'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
-      (G.phase==="playerTurn"?'onclick="playerDiscard('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
+      (G.phase==="playerTurn"?'onclick="tapTile('+(sel==="drawn"?"\'drawn\'":sel)+')"':"disabled")+">"+
       (isRec?'<span class="recMark" aria-hidden="true">▼</span>':"")+
       (rp?'<span class="recProb rank'+rp.rank+'" aria-hidden="true">'+recProbText(rp.prob)+"</span>":"")+
       (dg?'<span class="dangerMark lv'+dg.level+'" aria-hidden="true">'+dg.short+"</span>":"")+
