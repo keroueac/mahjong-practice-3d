@@ -387,6 +387,7 @@ button.act.modeOn{background:linear-gradient(160deg,#e3b93c,#b8860b);color:#241a
   .tile.dora::before,#mobileHand button.dora::before{animation:none;background-position:50% 0}
 }
 #mobileHand button.sameTile{outline:3px solid #00e5ff;outline-offset:-2px}
+#seat0 .hand .tile.picked{transform:translateY(-14px);outline:3px solid #ff5722;outline-offset:-1px;box-shadow:0 8px 16px rgba(0,0,0,.55),0 0 14px #ff5722aa;z-index:3;position:relative}
 #mobileHand button.picked{transform:translateY(-14px);outline:3px solid #ff5722;outline-offset:-1px;box-shadow:0 8px 16px rgba(0,0,0,.55),0 0 14px #ff5722aa;z-index:3}
 #tenpaiInfo{display:none;margin-top:8px;background:#fff3cd;border:2px solid #e0a800;color:#5c4300;border-radius:12px;padding:8px 12px;font-weight:800;font-size:16px;line-height:1.6}
 #tenpaiInfo .waitTile{display:inline-block;vertical-align:-6px;margin:0 2px}
@@ -3604,7 +3605,7 @@ function tapTile(sel){
   var p=G.players[0];
   var t=(sel==="drawn")?p.drawn:p.hand[sel];
   setStatus(tileName(t)+" を選択中。もう一度タップで切ります。");
-  renderMobileHand();
+  renderMobileHand();if(typeof render==='function')render();
 }
 function playerDiscard(sel){
   window.pickedSel=null;
@@ -4713,7 +4714,7 @@ function render(){
       html+='<div class="hand">';
       p.hand.forEach(function(t,idx){
         var f=tileFace(t),name=tileName(t);
-        html+='<button class="tile '+f.cls+(t===recTile?" rec":"")+(isDoraTile(t)?" dora":"")+'" aria-label="打'+name+'" title="'+name+'" '+
+        html+='<button class="tile '+f.cls+(t===recTile?" rec":"")+(window.pickedSel===idx?" picked":"")+(isDoraTile(t)?" dora":"")+'" aria-label="打'+name+'" title="'+name+'" '+
           (G.phase==="playerTurn"?'onclick="tapTile('+idx+')"':"disabled")+">"+
           tileSVG(t)+"</button>";
       });
@@ -4722,7 +4723,7 @@ function render(){
       }
       if(p.drawn!==null){
         var fd=tileFace(p.drawn),dname=tileName(p.drawn);
-        html+='<button class="tile drawn '+fd.cls+(p.drawn===recTile?" rec":"")+(isDoraTile(p.drawn)?" dora":"")+'" aria-label="打'+dname+'" title="'+dname+'" '+
+        html+='<button class="tile drawn '+fd.cls+(p.drawn===recTile?" rec":"")+(window.pickedSel==="drawn"?" picked":"")+(isDoraTile(p.drawn)?" dora":"")+'" aria-label="打'+dname+'" title="'+dname+'" '+
           (G.phase==="playerTurn"?'onclick="tapTile(\'drawn\')"':"disabled")+">"+
           tileSVG(p.drawn)+"</button>";
       }
