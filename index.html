@@ -4714,7 +4714,7 @@ function render(){
       p.hand.forEach(function(t,idx){
         var f=tileFace(t),name=tileName(t);
         html+='<button class="tile '+f.cls+(t===recTile?" rec":"")+(isDoraTile(t)?" dora":"")+'" aria-label="打'+name+'" title="'+name+'" '+
-          (G.phase==="playerTurn"?'onclick="playerDiscard('+idx+')"':"disabled")+">"+
+          (G.phase==="playerTurn"?'onclick="tapTile('+idx+')"':"disabled")+">"+
           tileSVG(t)+"</button>";
       });
       if(p.drawn===null){
@@ -4723,7 +4723,7 @@ function render(){
       if(p.drawn!==null){
         var fd=tileFace(p.drawn),dname=tileName(p.drawn);
         html+='<button class="tile drawn '+fd.cls+(p.drawn===recTile?" rec":"")+(isDoraTile(p.drawn)?" dora":"")+'" aria-label="打'+dname+'" title="'+dname+'" '+
-          (G.phase==="playerTurn"?'onclick="playerDiscard(\'drawn\')"':"disabled")+">"+
+          (G.phase==="playerTurn"?'onclick="tapTile(\'drawn\')"':"disabled")+">"+
           tileSVG(p.drawn)+"</button>";
       }
       html+="</div>";
