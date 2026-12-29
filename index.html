@@ -3605,7 +3605,7 @@ function tapTile(sel){
   var p=G.players[0];
   var t=(sel==="drawn")?p.drawn:p.hand[sel];
   setStatus(tileName(t)+" を選択中。もう一度タップで切ります。");
-  renderMobileHand();if(typeof render==='function')render();
+  if(typeof render==='function')render();renderMobileHand();
 }
 function playerDiscard(sel){
   window.pickedSel=null;
@@ -5864,7 +5864,7 @@ function renderMobileHand(){
   /* タップ中（pointerdown〜click）に非同期描画でボタンを差し替えると
      click が消えて打牌できないので、押している間は更新を後回しにする */
   if(el.innerHTML!==html){
-    if(el.dataset.pressing)el.dataset.dirty="1";
+    if(el.dataset.pressing&&html.indexOf("picked")<0)el.dataset.dirty="1";
     else el.innerHTML=html;
   }
   el.classList.toggle("riichiArmed",!!G.riichiArmed);
