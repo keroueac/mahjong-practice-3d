@@ -4862,7 +4862,7 @@ function faceTile(t,dim){
 /* 同種牌ハイライト: 河・副露・自家手牌の牌を登録し、ホバーした牌と
    同種のものに水色の枠を出す。ドラ表示牌（DOM）も連動する */
 let hoverTargets=[],hoverTile=null,hoverOwnHand=false; /* あがり牌表示は自家手牌ホバー時だけ */
-window.pickedSel=null; /* 二回タップ打牌: 一回目で選んだ牌（手牌index または "drawn"） */
+if(window.pickedSel===undefined)window.pickedSel=null; /* 二回タップ打牌: 一回目で選んだ牌（手牌index または "drawn"） */
 const hoverPlateMat=new THREE.MeshBasicMaterial({color:0x00e5ff,toneMapped:false});
 /* 枠プレート／推奨▼／リーチ棒は毎回作らず共有する（ジオメトリ生成と
    破棄の繰り返しによるGPUメモリの断片化を避ける） */
