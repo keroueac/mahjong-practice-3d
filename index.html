@@ -3599,15 +3599,15 @@ function afterDiscard(discarder,tile){
 }
 function tapTile(sel){
   if(REPLAY||G.phase!=="playerTurn")return;
-  if(pickedSel===sel){pickedSel=null;playerDiscard(sel);return;}
-  pickedSel=sel;
+  if(window.pickedSel===sel){window.pickedSel=null;playerDiscard(sel);return;}
+  window.pickedSel=sel;
   var p=G.players[0];
   var t=(sel==="drawn")?p.drawn:p.hand[sel];
   setStatus(tileName(t)+" を選択中。もう一度タップで切ります。");
   renderMobileHand();
 }
 function playerDiscard(sel){
-  pickedSel=null;
+  window.pickedSel=null;
   if(REPLAY||G.phase!=="playerTurn")return;
   var p=G.players[0];
   var cutCheck=(sel==="drawn")?p.drawn:p.hand[sel];
@@ -4862,7 +4862,7 @@ function faceTile(t,dim){
 /* 同種牌ハイライト: 河・副露・自家手牌の牌を登録し、ホバーした牌と
    同種のものに水色の枠を出す。ドラ表示牌（DOM）も連動する */
 let hoverTargets=[],hoverTile=null,hoverOwnHand=false; /* あがり牌表示は自家手牌ホバー時だけ */
-let pickedSel=null; /* 二回タップ打牌: 一回目で選んだ牌（手牌index または "drawn"） */
+window.pickedSel=null; /* 二回タップ打牌: 一回目で選んだ牌（手牌index または "drawn"） */
 const hoverPlateMat=new THREE.MeshBasicMaterial({color:0x00e5ff,toneMapped:false});
 /* 枠プレート／推奨▼／リーチ棒は毎回作らず共有する（ジオメトリ生成と
    破棄の繰り返しによるGPUメモリの断片化を避ける） */
@@ -5845,7 +5845,7 @@ function renderMobileHand(){
       waitAria="（切るとテンパイ、待ち"+wo.waits.map(w=>tileName(w)).join("・")+"）";
     }
     return '<button type="button" data-tile="'+t+'" class="'+(drawn?"drawn ":"")+(isRec?"rec ":"")+
-      (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+(pickedSel===sel?"picked ":"")+
+      (isDora?"dora ":"")+(hoverTile===t?"sameTile ":"")+(window.pickedSel===sel?"picked ":"")+
       (p.forbidden.indexOf(t)>=0?"forbidden":"")+'" aria-label="打'+name+waitAria+(rp?"（推奨"+rp.rank+"位 "+recProbText(rp.prob)+"）":isRec?"（推奨）":"")+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+(isDora?"（ドラ）":"")+'" title="'+name+waitAria+(dg?"（危険度："+dg.label+"・"+dg.reason+"）":"")+'" '+
       'onmouseenter="hoverSameTile('+t+',true)" onmouseleave="hoverSameTile(null)" '+
       'onfocus="hoverSameTile('+t+',true)" onblur="hoverSameTile(null)" '+
